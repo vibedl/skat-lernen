@@ -53,3 +53,12 @@ Der Spieltisch füllt genau den Bildschirm; die Seite selbst rollt beim Spielen 
 - Größen über `--kw` (Hand) und `--skw` (Stich) an `.tisch`; Stufen für ≤ 360 px Breite, ≤ 700 px und ≤ 620 px Höhe. Unter 480 px Höhe (Handy quer) normales Rollen der Seite, nichts klebt.
 - Geprüft im Browser mit automatischem Durchspielen und Messung der Bereiche: 375×812, 360×640, 320×568, 375×553, 667×375, Desktop – keine Überdeckung, kein abgeschnittener Text. **Nicht** auf einem echten Handy geprüft.
 - Veröffentlichen (nur auf Auftrag): Das frühere `veroeffentlichen.sh` liegt nicht im Repo. Der Ordner ist seit 13.11.2026 direkt der Klon von `vibedl/skat-lernen` – also hier `git add -A && git commit -m "…" && git push` (Pages baut aus `main`). `VERSION` in `sw.js` steht schon auf v6.
+
+## Laufendes Spiel wird gemerkt (13.11.2026, v7 – veröffentlicht)
+- Gespeichert wird im Browser des Geräts unter `skat-lernen:laufend` (`{ v, phase, sp }`), zusammen mit Punkteliste und Fortschritt – kein Server.
+- **Beim Geben** wird der Stand mit Phase `reizen` gemerkt, **vor jedem Zug** in den Stichen mit Phase `spiel` (`SkatSpiel.sichere`).
+- Nach Schließen, Neuladen oder Bereichswechsel: Phase `spiel` geht genau an der Stelle weiter (auch mitten im Stich); Phase `reizen` beginnt **mit denselben Karten noch einmal beim Reizen** (Reizen, Skat und Ansage selbst werden nicht zwischengespeichert).
+- Mit der Abrechnung wird der Stand gelöscht und der nächste Geber festgehalten – ein gewertetes Spiel zählt nach Neuladen nicht doppelt.
+- Einstellungen → „Dieses Spiel abbrechen und neu geben“ verwirft das laufende Spiel ohne Wertung. „Zug zurück“ steht nach dem Fortsetzen erst nach dem nächsten eigenen Zug wieder bereit.
+- Geprüft im Browser (375×812): Neuladen im Reizen (gleiche Karten), Neuladen mitten im Stich (Hand, Augen, liegende Karte gleich), Bereichswechsel, Abrechnung → Neuladen (Liste +1, neues Spiel), Abbrechen.
+

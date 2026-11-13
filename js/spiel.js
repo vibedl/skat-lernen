@@ -594,9 +594,37 @@ export class SkatSpiel {
   }
 
   /* ---------------------------------------------------------------- Ein Spiel */
-  async einSpiel(geber) {
-    this.sp = neuesSkatSpiel({ geber, blatt: BLATT });
+  /** Laufendes Spiel im Browser merken, damit es nach Schließen/Neuladen weitergeht. */
+  sichere(phase) { speicher.schreib("laufend", { v: 1, phase, sp: this.sp }); }
+
+  /**
+   * Ein ganzes Spiel. gesichert = gemerkter Stand von vorhin: Phase "spiel" geht genau an der Stelle weiter,
+   * Phase "reizen" beginnt mit denselben Karten noch einmal beim Reizen.
+   */
+  async einSpiel(geber, gesichert = null) {
+    if (gesichert?.phase === "spiel") {
+      this.sp = gesichert.sp;
+      this.undo = null;
+      this.phase("spiel");
+      this.handInfo.textContent = "";
+      this.hilfe();
+      [1, 2].forEach((q) => this.laune(q, "neutral"));
+      this.zeichne();
+      this.zeigeHand(this.handAnzeige());
+      this.status("Dein Spiel von vorhin geht weiter.");
+      if (!(await this.pause(1500))) return null;
+    } else {
+      const r = await this.vorspiel(geber, gesichert);
+      if (r !== true) return r;
+    }
+    return this.stiche();
+  }
+
+  /** Geben, Reizen, Ansage. Gibt true zurück (es wird gespielt), { eingepasst } oder null (abgebrochen). */
+  async vorspiel(geber, gesichert) {
+    this.sp = gesichert?.sp ?? neuesSkatSpiel({ geber, blatt: BLATT });
     const sp = this.sp;
+    if (!gesichert) this.sichere("reizen");
     this.undo = null;
     this.phase("reizen");
     this.handInfo.textContent = "";
@@ -605,7 +633,7 @@ export class SkatSpiel {
     this.zeichne();
     this.zeigeHand(this.handAnzeige(), { austeilen: true });
     if (sp.haende[0].filter(istBube).length === 4) { const a = verleihe("der-alte"); if (a) this.neueAbzeichen.push(a); }
-    this.status(`${geber === 0 ? "Du gibst" : `${NAMEN[geber]} gibt`}. Du bist ${this.rolle(0)}.`);
+    this.status(`${gesichert ? "Weiter mit deinen Karten von vorhin. " : ""}${geber === 0 ? "Du gibst" : `${NAMEN[geber]} gibt`}. Du bist ${this.rolle(0)}.`);
     if (this.voll) this.hilfe(this.rolle(0) === "Vorhand" ? "Als <b>Vorhand</b> hörst du beim Reizen und spielst die erste Karte aus." : this.rolle(0) === "Mittelhand" ? "Als <b>Mittelhand</b> beginnst du das Reizen: Du sagst der Vorhand Werte an." : "Als <b>Hinterhand</b> (Geber) reizt du zuletzt – gegen den, der übrig bleibt.");
     if (!(await this.pause(1800))) return null;
 
@@ -651,12 +679,18 @@ export class SkatSpiel {
       }
       if (!(await this.kontraRunde())) return null;
     }
+    return true;
+  }
+
+  /** Die zehn Stiche bis zur Abrechnung. Vor jedem Zug wird der Stand gemerkt. */
+  async stiche() {
     this.undo = null;
     this.hilfe();
     this.phase("spiel");
 
     while (!this.sp.fertig) {
       if (!this.lebt) return null;
+      this.sichere("spiel");
       const p = this.sp.amZug;
       this.zeichne();
       if (p === 0) {
@@ -744,6 +778,9 @@ export class SkatSpiel {
     eintrag.datum = new Date().toISOString().slice(0, 10);
     this.liste.push(eintrag);
     this.aufAenderung(this.liste);
+    // Spiel ist gewertet: gemerkten Stand löschen und den nächsten Geber festhalten (sonst zählte es nach Neuladen doppelt).
+    speicher.schreib("laufend", null);
+    speicher.schreib("geber", (sp.geber + 1) % 3);
     // Spaß: Erfahrung, Abzeichen, Stimmung
     const spiele = zaehle("spiele");
     let xp = 20, freude = false;
@@ -798,9 +835,14 @@ export class SkatSpiel {
   /* ---------------------------------------------------------------- Ablauf */
   async start() {
     let geber = speicher.lies("geber", Math.floor(Math.random() * 3));
+    let gesichert = speicher.lies("laufend", null);
+    const brauchbar = gesichert && gesichert.v === 1 && Array.isArray(gesichert.sp?.haende) && gesichert.sp.haende.length === 3 && !gesichert.sp.fertig && (gesichert.phase === "reizen" || (gesichert.phase === "spiel" && gesichert.sp.spiel));
+    if (brauchbar) geber = gesichert.sp.geber; else gesichert = null;
     while (this.lebt) {
-      const r = await this.einSpiel(geber);
+      const r = await this.einSpiel(geber, gesichert);
+      gesichert = null;
       if (!r || !this.lebt) return;
+      speicher.schreib("laufend", null);
       geber = (geber + 1) % 3;
       speicher.schreib("geber", geber);
     }

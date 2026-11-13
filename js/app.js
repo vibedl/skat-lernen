@@ -190,7 +190,7 @@ function spielenAnsicht() {
     liste: speicher.lies("liste", []),
     aufAenderung: (l) => speicher.schreib("liste", l),
   });
-  laufendesSpiel.start().catch((err) => { console.error(err); toast("Fehler im Spiel – neues Spiel wird begonnen", "warn"); if (aktuellerTab === "spielen") spielenAnsicht(); });
+  laufendesSpiel.start().catch((err) => { console.error(err); speicher.schreib("laufend", null); toast("Fehler im Spiel – neues Spiel wird begonnen", "warn"); if (aktuellerTab === "spielen") spielenAnsicht(); });
 }
 
 /* ================================================================ Erfolge */
@@ -251,7 +251,10 @@ function einstellungenDialog() {
     zeile("Töne", "Karten, Stiche, Fanfare", segment("ton", [{ wert: true, text: "An" }, { wert: false, text: "Aus" }], { lies: istTonAn, setze: (w) => { setzeTon(w); if (w) klang.tipp(); } })),
     zeile("Ramsch", "Wenn alle passen: Ramsch (Hausregel) statt neu geben", segment("ramsch", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
     zeile("Kontra / Re", "Gegner können das Spiel verdoppeln (Hausregel)", segment("kontra", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
-    h("p.hinweis", { style: { marginTop: "12px" }, text: "Spiel-Einstellungen gelten ab dem nächsten Spiel. Punkteliste, Rang und Abzeichen bleiben erhalten." }),
+    h("p.hinweis", { style: { marginTop: "12px" }, text: "Dein laufendes Spiel wird auf diesem Gerät gemerkt und geht nach dem Schließen an derselben Stelle weiter. Punkteliste, Rang und Abzeichen bleiben erhalten." }),
+    aktuellerTab === "spielen" ? h("div.knopfreihe", { style: { marginTop: "10px" } }, h("button.knopf.breit.leise", { type: "button", text: "Dieses Spiel abbrechen und neu geben", onclick: () => {
+      if (confirm("Das laufende Spiel abbrechen? Es wird nicht gewertet, die Karten werden neu gegeben.")) { if (laufendesSpiel) { laufendesSpiel.stop(); laufendesSpiel = null; } speicher.schreib("laufend", null); schliessen(); }
+    } })) : null,
     h("div.knopfreihe", { style: { marginTop: "14px" } }, h("button.knopf.primaer.breit", { type: "button", text: "Fertig", onclick: schliessen })),
   ));
   document.body.append(hinter);
