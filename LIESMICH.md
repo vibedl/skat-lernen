@@ -43,7 +43,7 @@ Ziel: https://vibedl.github.io/skat-lernen/
 ## Stand
 22.10.2026: v4 – Abrechnung mit „Warum verloren?“ (überreizt, Schneider/Schwarz angesagt, Ouvert = Schwarz angesagt), Ansage-Knöpfe mit Folgen beschriftet, Überreiz-Warnung schärfer; Anlass: Nutzer verlor mit 93 Augen und verstand nicht warum (Engine geprüft: 1942 Simulationen, kein Verlust mit ≥ 61 Augen ohne Überreizen/Ansage). Davor v3 – Kapitel „Spielarten“ neu geschrieben (Nutzer: „für dumme Menschen erklärt“, an zweiter Stelle) und veröffentlicht; davor v2 (neue Optik, Belohnungen) veröffentlicht; davor v1 gebaut, lokal geprüft und veröffentlicht: öffentliches Repo https://github.com/vibedl/skat-lernen, App unter https://vibedl.github.io/skat-lernen/ (Pages aus `main`, Wurzel).
 
-## Spieltisch am Handy (13.11.2026, v6 – noch nicht veröffentlicht)
+## Spieltisch am Handy (13.11.2026, v6 – veröffentlicht)
 Der Spieltisch füllt genau den Bildschirm; die Seite selbst rollt beim Spielen nicht mehr, und kein Teil liegt über einem anderen:
 - **oben fest:** Gegner (Sprechblase bleibt im eigenen Kästchen), Ansage-Zeile (`.spielinfo`), Status
 - **Mitte (`.mitte`, rollt nur in sich):** Stich, Augen, Fragen (`.aktionen`), Lernhilfe, „Schon gespielt“, Abrechnung. Ist mehr da, als passt, erscheint darunter in eigener Zeile „▾ weiter unten steht noch mehr“.
