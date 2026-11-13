@@ -164,7 +164,7 @@ export function gesicht(wer, laune = "neutral") {
 /** Sprechblase an ein Element hängen (kurz sichtbar). */
 export function sprechblase(an, text, { ms = 1800, klasse = "" } = {}) {
   an.querySelectorAll(".blase").forEach((b) => b.remove());
-  const b = h(`div.blase${klasse ? "." + klasse : ""}`, { text });
+  const b = h(`div.blase${klasse ? "." + klasse : ""}${text.length > 13 ? ".lang" : ""}`, { text });
   an.append(b);
   requestAnimationFrame(() => b.classList.add("sichtbar"));
   if (ms > 0) setTimeout(() => { b.classList.remove("sichtbar"); setTimeout(() => b.remove(), 250); }, ms);
@@ -173,7 +173,7 @@ export function sprechblase(an, text, { ms = 1800, klasse = "" } = {}) {
 
 /** Zufälliger Spruch für eine Situation. */
 const SPRUECHE = {
-  passe: ["Passe.", "Weg.", "Nee, nicht mit dem Blatt.", "Passe – spiel du."],
+  passe: ["Passe.", "Weg.", "Nee, nicht damit.", "Passe – spiel du."],
   ja: ["Ja!", "Ja, hab ich.", "Mhm, ja."],
   stichGewonnen: ["Hab ich!", "Meiner.", "Danke schön!", "Das nehm ich."],
   stichVerloren: ["Mist.", "Hm.", "Na gut.", "Oha."],

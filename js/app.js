@@ -22,6 +22,8 @@ function zeichneRang() {
 plakette.onclick = () => zeige("liste");
 aufFortschritt((ev) => {
   zeichneRang();
+  // Am Spieltisch keine schwebenden Einblendungen: Abzeichen und Aufstieg stehen dort in der Abrechnung.
+  if (aktuellerTab === "spielen") return;
   if (ev.typ === "abzeichen") setTimeout(() => zeigeAbzeichen(ev.abzeichen), 300);
   if (ev.typ === "xp" && ev.aufgestiegen) setTimeout(() => zeigeAufstieg(ev.aufgestiegen), 900);
 });
@@ -36,6 +38,7 @@ function zeige(tab, unter = null) {
   aktuellerTab = tab;
   tabs.forEach((b) => b.classList.toggle("aktiv", b.dataset.tab === tab));
   inhalt.classList.toggle("spielfeld", tab === "spielen");
+  document.body.classList.toggle("im-spiel", tab === "spielen");
   window.scrollTo(0, 0);
   speicher.schreib("tab", tab);
   ({ lernen: lernenAnsicht, ueben: uebenAnsicht, spielen: spielenAnsicht, liste: erfolgeAnsicht })[tab](unter);

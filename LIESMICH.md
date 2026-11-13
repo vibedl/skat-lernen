@@ -5,7 +5,7 @@ Lern-App für Skat: Regeln Schritt für Schritt, Übungen und Spielen gegen zwei
 ## Benutzen
 - **Online (Handy):** https://vibedl.github.io/skat-lernen/ (seit 22.10.2026). Auf dem iPhone: Teilen → „Zum Home-Bildschirm“; Android: „App installieren“.
 - **Lokal:** Die Seite braucht einen kleinen Webserver (ES-Module laden nicht über `file://`):
-  `python3 -m http.server 8921 --directory projects/skat-lernen` → http://127.0.0.1:8921 (in `.claude/launch.json` als `skat-lernen` eingetragen; dort wird aus einem Spiegel im Scratchpad serviert, weil der Vorschau-Prozess die externe Platte nicht lesen darf).
+  `python3 -m http.server 8921 --directory projects/skat-lernen` → http://127.0.0.1:8921 (in `.claude/launch.json` als `skat-lernen` eingetragen, serviert seit 13.11.2026 direkt aus diesem Ordner).
 
 ## Bereiche
 1. **Lernen** – acht Kapitel: Karten und Augen · **Was ist Trumpf? Die drei Spielarten** (ausführlich und ganz einfach: Chef-Farbe, Buben wandern zum Trumpf, Farbspiel/Grand/Null Schritt für Schritt, „Tippe alle Trümpfe an“, Abschlusstest) · Tisch und Rollen · Bedienen und Stechen · Reizen (Spitzen, Grundwerte, Stufen) · Gewinnen und Abrechnen · Taktik-Tipps · Wörterbuch. Mit Mitmach-Beispielen (Augen tippen, Stichgewinner finden, Bedienen, Spitzen-Rechner).
@@ -26,15 +26,15 @@ js/spass.js                    Töne, Konfetti, Ränge/Erfahrung, Abzeichen, Ges
 js/skatregeln.js, js/skatki.js Regeln und Computerspieler – übernommen aus projects/hirntraining (Kopf-Fit), unverändert
 js/engine.js, js/deck.js, js/ui.js  Karten, Zufall, DOM-Helfer
 manifest.webmanifest, sw.js, icon*.png  PWA (offline, Home-Bildschirm)
-veroeffentlichen.sh            nach GitHub Pages (eigenes öffentliches Repo vibedl/skat-lernen)
 ```
 Regeln/KI sind dieselben Module wie in Kopf-Fit (Regel „beste bestehende Fassung als Basis“). Änderungen an den Regeln bitte in beiden Projekten nachziehen oder hier zurückkopieren.
 
 ## Veröffentlichen (nur auf Auftrag)
-```bash
-./projects/skat-lernen/veroeffentlichen.sh "Was sich geändert hat"
+Dieser Ordner ist der Klon des öffentlichen Repos `vibedl/skat-lernen` (GitHub Pages baut aus `main`). Vorher `VERSION` in `sw.js` erhöhen, dann hier im Ordner:
 ```
-Legt beim ersten Mal das öffentliche Repo `vibedl/skat-lernen` an, schaltet GitHub Pages ein und pusht; danach aktualisiert es nur. **Vorher `VERSION` in `sw.js` erhöhen**, sonst behalten installierte Handys die alte Fassung bis zum zweiten Start.
+git add -A && git commit -m "Was sich geändert hat" && git push
+```
+Ziel: https://vibedl.github.io/skat-lernen/
 
 ## Prüfen
 - `node scratch/smoke.mjs`-Äquivalent: 300 simulierte Partien (Augen immer 120) und 600 Aufgaben – siehe Journal 22.10.2026.
@@ -42,3 +42,14 @@ Legt beim ersten Mal das öffentliche Repo `vibedl/skat-lernen` an, schaltet Git
 
 ## Stand
 22.10.2026: v4 – Abrechnung mit „Warum verloren?“ (überreizt, Schneider/Schwarz angesagt, Ouvert = Schwarz angesagt), Ansage-Knöpfe mit Folgen beschriftet, Überreiz-Warnung schärfer; Anlass: Nutzer verlor mit 93 Augen und verstand nicht warum (Engine geprüft: 1942 Simulationen, kein Verlust mit ≥ 61 Augen ohne Überreizen/Ansage). Davor v3 – Kapitel „Spielarten“ neu geschrieben (Nutzer: „für dumme Menschen erklärt“, an zweiter Stelle) und veröffentlicht; davor v2 (neue Optik, Belohnungen) veröffentlicht; davor v1 gebaut, lokal geprüft und veröffentlicht: öffentliches Repo https://github.com/vibedl/skat-lernen, App unter https://vibedl.github.io/skat-lernen/ (Pages aus `main`, Wurzel).
+
+## Spieltisch am Handy (13.11.2026, v6 – noch nicht veröffentlicht)
+Der Spieltisch füllt genau den Bildschirm; die Seite selbst rollt beim Spielen nicht mehr, und kein Teil liegt über einem anderen:
+- **oben fest:** Gegner (Sprechblase bleibt im eigenen Kästchen), Ansage-Zeile (`.spielinfo`), Status
+- **Mitte (`.mitte`, rollt nur in sich):** Stich, Augen, Fragen (`.aktionen`), Lernhilfe, „Schon gespielt“, Abrechnung. Ist mehr da, als passt, erscheint darunter in eigener Zeile „▾ weiter unten steht noch mehr“.
+- **unten fest:** Knopfleiste (`.leiste`: Karte spielen · Tipp · Zurück · Nächstes Spiel) und die Hand.
+- `SkatSpiel.phase("reizen"|"spiel"|"ende")` setzt `data-phase` am Tisch: Vor dem ersten Stich ist der Stichplatz ausgeblendet (nur der aufgedeckte Skat wird gezeigt), in der Abrechnung auch.
+- Am Spieltisch gibt es keine schwebenden Einblendungen mehr: Abzeichen und Rang-Aufstieg stehen in der Abrechnung, „Karte geht nicht“ in der Statuszeile.
+- Größen über `--kw` (Hand) und `--skw` (Stich) an `.tisch`; Stufen für ≤ 360 px Breite, ≤ 700 px und ≤ 620 px Höhe. Unter 480 px Höhe (Handy quer) normales Rollen der Seite, nichts klebt.
+- Geprüft im Browser mit automatischem Durchspielen und Messung der Bereiche: 375×812, 360×640, 320×568, 375×553, 667×375, Desktop – keine Überdeckung, kein abgeschnittener Text. **Nicht** auf einem echten Handy geprüft.
+- Veröffentlichen (nur auf Auftrag): Das frühere `veroeffentlichen.sh` liegt nicht im Repo. Der Ordner ist seit 13.11.2026 direkt der Klon von `vibedl/skat-lernen` – also hier `git add -A && git commit -m "…" && git push` (Pages baut aus `main`). `VERSION` in `sw.js` steht schon auf v6.

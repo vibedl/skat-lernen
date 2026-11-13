@@ -50,7 +50,7 @@ a { color: var(--messing); }
 .kopf::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .25;
   background: repeating-linear-gradient(95deg, rgba(0,0,0,0) 0 18px, rgba(0,0,0,.25) 18px 19px, rgba(0,0,0,0) 19px 41px, rgba(255,255,255,.07) 41px 42px); }
 .kopf > * { position: relative; z-index: 1; }
-.kopf-titel { font-family: var(--display); font-weight: 700; font-size: 1.35rem; letter-spacing: .01em; color: var(--messing); text-shadow: 0 1px 0 rgba(0,0,0,.6); line-height: 1; }
+.kopf-titel { font-family: var(--display); font-weight: 700; font-size: 1.35rem; letter-spacing: .01em; color: var(--messing); text-shadow: 0 1px 0 rgba(0,0,0,.6); line-height: 1; white-space: nowrap; min-width: 0; }
 .kopf-titel small { display: block; margin-top: 3px; font-family: var(--text); font-weight: 600; font-size: .72rem; color: var(--kreide-matt); letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60vw; }
 .kopf-titel small:empty { display: none; }
 .rangplakette { display: flex; align-items: center; gap: 8px; margin-left: auto; padding: 5px 10px 5px 6px; border-radius: 999px; background: rgba(0,0,0,.28); border: 1px solid rgba(229,184,74,.45); cursor: pointer; }
@@ -95,6 +95,8 @@ a { color: var(--messing); }
 .wahlraster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wahlraster .knopf { min-height: 56px; }
 .wahlraster .knopf.voll { grid-column: 1 / -1; }
+.wahlraster.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.wahlraster.drei .knopf { min-height: 50px; padding: 8px 4px; white-space: nowrap; }
 
 .kachel { display: block; width: 100%; text-align: left; padding: 14px 16px; border-radius: var(--radius); border: 1px solid rgba(255,255,255,.14); background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); color: var(--kreide); cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.3); transition: transform .1s ease; }
 .kachel + .kachel { margin-top: 10px; }
@@ -162,11 +164,12 @@ button.karte { cursor: pointer; }
 .kartenreihe.klein .karte { --kw: 48px; }
 .beschriftet { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .8rem; color: var(--kreide-matt); }
 
-/* ---------- Eigene Hand: Fächer */
-.hand-bereich { position: sticky; bottom: calc(70px + var(--safe-b)); z-index: 4; padding-top: 6px; margin-top: 2px; }
-.hand-info { text-align: center; color: var(--kreide); font-size: .88rem; min-height: 1.3em; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.hand { display: flex; align-items: flex-end; padding: 20px 0 6px 14px; padding-right: calc(var(--kw) + 14px); min-height: calc(var(--kw) * 1.4 + 30px); }
+/* ---------- Eigene Hand: Fächer (fester Platz ganz unten, klebt nicht mehr über anderem) */
+.hand-bereich { flex: none; }
+.hand-info { text-align: center; color: var(--kreide); font-size: .8rem; min-height: 1.3em; line-height: 1.3; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.hand { display: flex; align-items: flex-end; justify-content: center; padding: 20px 17px 14px; min-height: calc(var(--kw) * 1.4 + 34px); }
 .hand .slot { position: relative; flex: 1 1 0; min-width: 0; max-width: calc(var(--kw) - 10px); height: calc(var(--kw) * 1.4); }
+.hand .slot:last-child { flex: none; width: var(--kw); max-width: none; }
 .hand .slot .karte { position: absolute; left: 0; bottom: 0; transform-origin: 50% 120%; transform: rotate(var(--dreh, 0deg)) translateY(var(--heb, 0px)); transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease; }
 .hand.waehlbar .karte.spielbar { box-shadow: 0 0 0 3px var(--gut), 0 0 14px rgba(124,194,126,.7), 0 4px 10px rgba(0,0,0,.4); }
 .hand.waehlbar .karte.unspielbar { opacity: .5; filter: saturate(.5); }
@@ -175,68 +178,100 @@ button.karte { cursor: pointer; }
 .hand .karte.austeilen { animation: austeilen .4s cubic-bezier(.2,.8,.3,1) both; animation-delay: var(--verz, 0s); }
 @keyframes austeilen { from { transform: translate(60vw, -60vh) rotate(40deg); opacity: 0; } to { transform: rotate(var(--dreh, 0deg)) translateY(var(--heb, 0px)); opacity: 1; } }
 
-/* ---------- Spielfeld */
-.tisch { display: flex; flex-direction: column; gap: 8px; }
-.gegnerreihe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.gegner { position: relative; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 18px; background: rgba(0,0,0,.26); border: 1px solid var(--rand); transition: border-color .2s, background .2s, box-shadow .2s; }
-.gegner.aktiv { border-color: var(--messing); box-shadow: 0 0 0 1px var(--messing), 0 0 18px rgba(229,184,74,.35); background: rgba(229,184,74,.10); }
-.gegner .gesicht { width: 48px; height: 48px; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* ---------- Spielfeld: feste Bereiche, nichts liegt übereinander */
+.tisch { display: flex; flex-direction: column; gap: 6px; --kw: 70px; --skw: 58px; }
+.gegnerreihe { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gegner { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 8px; border-radius: 16px; background: rgba(0,0,0,.26); border: 1px solid var(--rand); transition: border-color .2s, background .2s, box-shadow .2s; }
+.gegner.aktiv { border-color: var(--messing); box-shadow: 0 0 0 1px var(--messing), 0 0 14px rgba(229,184,74,.35); background: rgba(229,184,74,.10); }
+.gegner .gesicht { width: 44px; height: 44px; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 .gegner .gesicht svg { width: 100%; height: 100%; display: block; }
-.gegner .gname { font-family: var(--display); font-weight: 700; font-size: 1.05rem; }
-.gegner .ginfo { color: var(--kreide-matt); font-size: .78rem; }
+.gegner > div { min-width: 0; line-height: 1.2; }
+.gegner .gname { display: block; font-family: var(--display); font-weight: 700; font-size: 1rem; }
+.gegner .ginfo { display: block; color: var(--kreide-matt); font-size: .74rem; }
 .gegner .ginfo:empty { display: none; }
-.gegner .rolle { display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 999px; background: rgba(229,184,74,.18); font-size: .68rem; font-weight: 800; color: var(--messing); vertical-align: middle; }
+.gegner .rolle { display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(229,184,74,.18); font-size: .66rem; font-weight: 800; color: var(--messing); }
 .gegner.rechts { flex-direction: row-reverse; text-align: right; }
-.gegner.rechts .rolle { margin: 0 5px 0 0; }
-.blase { position: absolute; top: -8px; left: 50%; transform: translate(-50%, 10px) scale(.8); z-index: 7; padding: 4px 12px; border-radius: 14px; background: var(--kreide); color: #2b2416; font-family: var(--kreideschrift); font-size: 1.25rem; font-weight: 700; white-space: nowrap; box-shadow: 0 3px 8px rgba(0,0,0,.4); opacity: 0; transition: opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.3); pointer-events: none; }
-.blase::after { content: ""; position: absolute; bottom: -7px; left: 50%; width: 12px; height: 12px; background: var(--kreide); transform: translateX(-50%) rotate(45deg); }
-.gegner.rechts .blase { left: auto; right: 14px; transform: translate(0, 10px) scale(.8); }
-.gegner.rechts .blase::after { left: auto; right: 14px; transform: rotate(45deg); }
-.blase.sichtbar { opacity: 1; transform: translate(-50%, -100%) scale(1); }
-.gegner.rechts .blase.sichtbar { transform: translate(0, -100%) scale(1); }
-.gegner .blase { top: 2px; }
+/* Sprechblase: liegt im eigenen Kästchen neben dem Gesicht – ragt nirgends hinaus */
+.blase { position: absolute; top: 4px; bottom: 4px; left: 62px; right: 5px; z-index: 3; display: grid; place-items: center; padding: 2px 8px; border-radius: 12px; background: var(--kreide); color: #2b2416; font-family: var(--kreideschrift); font-size: 1.15rem; font-weight: 700; line-height: 1; text-align: center; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.4); opacity: 0; transform: scale(.85); transform-origin: 0 50%; transition: opacity .18s ease, transform .22s cubic-bezier(.2,.9,.3,1.3); pointer-events: none; }
+.gegner.rechts .blase { left: 5px; right: 62px; transform-origin: 100% 50%; }
+.blase.sichtbar { opacity: 1; transform: none; }
 .blase.laut { background: var(--messing); color: var(--messing-text); }
+.blase.lang { font-size: .95rem; padding: 2px 5px; }
 
-.status { text-align: center; font-weight: 800; min-height: 1.4em; padding: 0 4px; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-.status.klein { font-weight: 600; color: var(--kreide-matt); font-size: .88rem; text-shadow: none; }
+.spielinfo { flex: none; text-align: center; font-size: .8rem; font-weight: 800; color: var(--messing); letter-spacing: .01em; }
+.status { flex: none; text-align: center; font-weight: 800; min-height: 1.4em; padding: 0 4px; font-size: 1rem; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.status:empty { display: none; }
+.status.klein { font-weight: 600; color: var(--kreide-matt); font-size: .82rem; text-shadow: none; min-height: 0; }
 
-.stich { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; justify-items: center; gap: 0 8px; padding: 12px 0 6px; border-radius: 50% / 40%; background: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.14), rgba(255,255,255,.04) 55%, transparent 75%); }
-.stich .platz { display: flex; flex-direction: column; align-items: center; gap: 3px; }
-.stich .platz .karte { --kw: 66px; }
-.stich .platz .leer { width: 66px; aspect-ratio: 5/7; border-radius: 8px; border: 2px dashed rgba(255,255,255,.22); background: rgba(0,0,0,.12); }
-.stich .p1 { grid-column: 1; grid-row: 1; } .stich .p0 { grid-column: 2; grid-row: 1; } .stich .p2 { grid-column: 3; grid-row: 1; }
+.mitte-rahmen { position: relative; }
+.mitte { display: flex; flex-direction: column; gap: 8px; padding: 2px 4px 6px; }
+/* Hinweis in eigener Zeile (liegt nicht über dem Inhalt), nur wenn der mittlere Bereich weiterrollt */
+.mehr { flex: none; align-self: center; min-height: 28px; padding: 2px 14px; border: 0; border-radius: 999px; background: rgba(0,0,0,.35); color: var(--messing); font-size: .78rem; font-weight: 800; cursor: pointer; }
+
+.stich { flex: none; display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: start; justify-items: center; gap: 0 8px; padding: 8px 0 4px; border-radius: 50% / 40%; background: radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.14), rgba(255,255,255,.04) 55%, transparent 75%); }
+.stich .platz { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.stich .platz .karte { --kw: var(--skw); }
+.stich .platz .leer { width: var(--skw); aspect-ratio: 5/7; border-radius: 8px; border: 2px dashed rgba(255,255,255,.22); background: rgba(0,0,0,.12); }
+.stich .p1 { grid-column: 1; grid-row: 1; } .stich .p0 { grid-column: 2; grid-row: 1; padding-top: 10px; } .stich .p2 { grid-column: 3; grid-row: 1; }
 .stich .p1 .karte { transform: rotate(-7deg); } .stich .p2 .karte { transform: rotate(6deg); }
-.stich .pname { font-size: .78rem; color: var(--kreide-matt); font-weight: 800; }
+.stich .pname { font-size: .74rem; color: var(--kreide-matt); font-weight: 800; }
 .stich .platz.amzug .pname { color: var(--messing); }
 .stich .platz.sieger .karte { box-shadow: 0 0 0 3px var(--gut), 0 0 24px rgba(124,194,126,.8); }
-.stich .mitteinfo { grid-column: 1 / -1; grid-row: 2; text-align: center; font-size: .82rem; color: var(--kreide-matt); padding: 2px 6px 0; }
-.stich .mitteinfo:empty { display: none; }
-.skatzeige { display: flex; gap: 6px; }
+.skatzeige { display: flex; gap: 8px; }
+/* Vor dem ersten Stich braucht der Stichplatz keinen Raum – nur der aufgedeckte Skat wird gezeigt */
+.tisch[data-phase="reizen"] .stich, .tisch[data-phase="ende"] .stich { display: none; }
+.tisch[data-phase="reizen"] .stich.skat { display: flex; justify-content: center; }
+.stich.skat .p1, .stich.skat .p2, .stich.skat .pname { display: none; }
+.stich.skat .p0 { padding-top: 0; }
+.tisch[data-phase="ende"] .status.klein, .tisch[data-phase="ende"] .gespielt, .tisch[data-phase="ende"] .spielinfo { display: none; }
+
+.leiste { flex: none; display: flex; gap: 8px; justify-content: center; }
+.leiste:empty { display: none; }
+.leiste .knopf { min-height: 46px; padding: 8px 14px; font-size: .95rem; white-space: nowrap; }
+.leiste .knopf.primaer { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Ab normaler Handy-Höhe: Der Spieltisch füllt genau den Bildschirm, die Seite selbst rollt nicht.
+   Nur der mittlere Bereich rollt in sich, falls eine Erklärung einmal länger ist. */
+@media (min-height: 480px) {
+  body.im-spiel { overflow: hidden; }
+  body.im-spiel #app { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+  body.im-spiel .tabs { position: static; flex: none; }
+  body.im-spiel .inhalt.spielfeld { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 6px 10px 4px; overflow: hidden; }
+  body.im-spiel .inhalt.spielfeld > div { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  body.im-spiel .tisch { flex: 1 1 0; min-height: 0; }
+  body.im-spiel .mitte-rahmen { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+  body.im-spiel .mitte { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+}
+/* Meldungen im Spiel oben einblenden, damit sie nicht auf den Handkarten liegen */
+body.im-spiel .toast { bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translate(-50%, -20px); }
+body.im-spiel .toast.sichtbar { transform: translate(-50%, 0); }
 
 /* Lernhilfe als Notizzettel */
-.lernhilfe { padding: 10px 14px; border-radius: 6px; background: var(--zettel); color: var(--zettel-text); font-size: .95rem; box-shadow: 0 4px 10px rgba(0,0,0,.35); transform: rotate(-.4deg); border-left: 4px solid var(--rot); }
+.lernhilfe { flex: none; padding: 9px 12px; border-radius: 6px; background: var(--zettel); color: var(--zettel-text); font-size: .92rem; line-height: 1.35; box-shadow: 0 3px 8px rgba(0,0,0,.35); border-left: 4px solid var(--rot); }
 .lernhilfe:empty { display: none; }
 .lernhilfe b { color: var(--rot); }
-.lernhilfe table { width: 100%; border-collapse: collapse; margin-top: 6px; }
-.lernhilfe td, .lernhilfe th { padding: 3px 4px; border-bottom: 1px solid var(--zettel-rand); text-align: left; }
+.lernhilfe table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: .86rem; }
+.lernhilfe td:first-child, .lernhilfe td:nth-child(2) { white-space: nowrap; }
+.lernhilfe td, .lernhilfe th { padding: 2px 4px; border-bottom: 1px solid var(--zettel-rand); text-align: left; }
 .lernhilfe td.zahl { text-align: right; font-variant-numeric: tabular-nums; }
 .lernhilfe tr.reicht td { color: #1f6b3a; font-weight: 700; }
 .lernhilfe tr.knapp td { color: #a0661a; }
 .lernhilfe tr.nein td { color: #8a7f6a; }
 
-.aktionen { display: flex; flex-direction: column; gap: 10px; }
+.aktionen { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .aktionen:empty { display: none; }
-.frage { font-weight: 800; text-align: center; font-family: var(--display); font-size: 1.08rem; }
+.frage { font-weight: 800; text-align: center; font-family: var(--display); font-size: 1.05rem; line-height: 1.25; }
 
-.gespielt { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .82rem; color: var(--kreide-matt); }
+.gespielt { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 14px; font-size: .82rem; color: var(--kreide-matt); }
 .gespielt:empty { display: none; }
 .gespielt b { color: var(--kreide); }
 .gespielt .gzeile { display: inline-flex; align-items: center; gap: 4px; }
 .gespielt .kreuz .farbsymbol { color: #8fd09a; } .gespielt .pik .farbsymbol { color: #f3eee2; } .gespielt .herz .farbsymbol { color: #ff8a73; } .gespielt .karo .farbsymbol { color: #8fbbff; }
-.offen { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .85rem; color: var(--kreide-matt); }
+.offen { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: .85rem; color: var(--kreide-matt); }
 .offen:empty { display: none; }
 .offen .kartenreihe { margin-top: 0; }
-.offen .kartenreihe .karte { --kw: 42px; }
+.offen .kartenreihe { gap: 4px; }
+.offen .kartenreihe .karte { --kw: 30px; }
 
 /* Abrechnung = Kreidetafel */
 .abrechnung { background: var(--tafel); border: 6px solid var(--tafel-rand); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 40px rgba(0,0,0,.4); font-family: var(--kreideschrift); font-size: 1.25rem; color: var(--kreide); }
@@ -246,6 +281,10 @@ button.karte { cursor: pointer; }
 .abrechnung .hinweis { font-family: var(--text); font-size: .85rem; }
 .abrechnung .lernhilfe { font-family: var(--text); font-size: .92rem; margin-top: 10px; }
 .abrechnung .lernhilfe.warum { border-left-color: var(--rot); background: #fde9dc; }
+.gewinn { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: var(--zettel); color: var(--zettel-text); font-family: var(--text); font-size: .85rem; line-height: 1.25; }
+.gewinn.aufstieg { background: linear-gradient(180deg, #f3cf6e, var(--messing)); color: var(--messing-text); }
+.gewinn .ab-icon { font-size: 1.6rem; flex: none; }
+.gewinn b { display: block; font-family: var(--display); font-size: .95rem; }
 .rechnung { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin-top: 8px; font-variant-numeric: tabular-nums; }
 .rechnung .summe { border-top: 2px dashed rgba(243,238,226,.5); padding-top: 6px; font-weight: 700; color: var(--messing); }
 .rechnung .rechts { text-align: right; }
@@ -327,14 +366,49 @@ button.karte { cursor: pointer; }
 
 @media (min-width: 600px) {
   :root { --kw: 92px; }
-  .stich .platz .karte { --kw: 88px; }
-  .stich .platz .leer { width: 88px; }
-  .gegner .gesicht { width: 60px; height: 60px; }
   .kartenreihe .karte { --kw: 72px; }
+}
+@media (min-height: 780px) { .tisch { --skw: 66px; } }
+@media (min-width: 600px) and (min-height: 820px) {
+  .tisch { --kw: 92px; --skw: 84px; gap: 10px; }
+  .gegner .gesicht { width: 60px; height: 60px; }
+  .blase { left: 78px; font-size: 1.3rem; } .gegner.rechts .blase { left: 5px; right: 78px; }
+  .offen .kartenreihe .karte { --kw: 44px; }
 }
 @media (max-width: 360px) {
   :root { --kw: 64px; }
   body { font-size: 16px; }
+  .tisch { --kw: 62px; --skw: 52px; }
+  .kopf { gap: 6px; padding-left: 10px; padding-right: 10px; }
+  .kopf-titel { font-size: 1.15rem; }
+  .rangplakette .xpbalken { width: 48px; }
+  .leiste { gap: 6px; }
+  .leiste .knopf { padding: 8px 9px; font-size: .88rem; }
+  .gegner .ginfo { font-size: .7rem; }
+}
+/* Niedrige Bildschirme (kleines Handy, Browser mit Leisten): alles im Spiel enger */
+@media (max-height: 700px) {
+  .tisch { --kw: 60px; --skw: 48px; gap: 4px; }
+  body.im-spiel .kopf { padding-top: calc(4px + env(safe-area-inset-top, 0px)); padding-bottom: 4px; }
+  body.im-spiel .kopf-titel small { display: none; }
+  body.im-spiel .kopf-knopf { min-width: 38px; min-height: 38px; }
+  body.im-spiel .tabs { padding-top: 3px; padding-bottom: calc(3px + var(--safe-b)); }
+  body.im-spiel .tabs button { flex-direction: row; justify-content: center; gap: 5px; min-height: 40px; }
+  body.im-spiel .tabs button .tab-icon { font-size: 1.05rem; }
+  .gegner { padding: 3px 6px; }
+  .gegner .gesicht { width: 36px; height: 36px; }
+  .blase { left: 50px; font-size: 1.05rem; } .gegner.rechts .blase { left: 5px; right: 50px; }
+  .hand { padding-top: 18px; padding-bottom: 13px; min-height: calc(var(--kw) * 1.4 + 31px); }
+  .stich { padding: 4px 0 2px; }
+  .leiste .knopf { min-height: 42px; }
+  .hand-info { font-size: .74rem; }
+}
+/* Sehr niedrig (kleines Handy im Browser): Namen unter den Stichkarten weglassen – links liegt Lena, rechts Max, in der Mitte du */
+@media (max-height: 620px) {
+  .tisch[data-phase="spiel"] .stich .pname { display: none; }
+  .stich .p0 { padding-top: 6px; }
+  .mitte { gap: 5px; }
+  .lernhilfe { padding: 6px 10px; font-size: .88rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
