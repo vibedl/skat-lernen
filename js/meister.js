@@ -37,11 +37,13 @@ export function meisterHandSpiel(hand, reizwert, { vorhand = false, rng = Math.r
 }
 /** Drücken und Spiel wählen: höchste erwartete Punktzahl. */
 export function meisterDruecken(hand12, reizwert, { vorhand = false } = {}) {
-  const opt = besteDrueckungen(hand12, vorhand).map((x) => ({ ...x, ev: erwartung(x.p, x.wert, reizwert) + x.p * 0.01 })).sort((a, b) => b.ev - a.ev);
+  // Ab 24 zählt Null nur noch offen (46). Offen sehen die Gegner alle Karten, deshalb vorsichtiger geschätzt (p²).
+  const nurOffen = reizwert > 23;
+  const opt = besteDrueckungen(hand12, vorhand).map((x) => (x.spiel.art === "null" && nurOffen ? { ...x, wert: 46, p: x.p * x.p } : x)).map((x) => ({ ...x, ev: erwartung(x.p, x.wert, reizwert) + x.p * 0.01 })).sort((a, b) => b.ev - a.ev);
   const b = opt[0];
   let spiel = b.spiel;
-  if (spiel.art === "null" && (b.p > 0.97 || reizwert > 23)) spiel = neuesSpielObjekt("null", { ouvert: reizwert > 23 || b.p > 0.985 });
-  return { druecken: b.druecken.map((i) => hand12[i]), spiel, p: b.p, optionen: opt };
+  if (spiel.art === "null" && (nurOffen || b.p > 0.985)) spiel = neuesSpielObjekt("null", { ouvert: true });
+  return { druecken: b.druecken.map((i) => hand12[i]), spiel, p: b.p, reicht: b.wert >= reizwert, optionen: opt };
 }
 
 /* ================================================================ Mögliche Verteilungen */

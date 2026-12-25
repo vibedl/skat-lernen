@@ -13,18 +13,18 @@ Lern-App für Skat: Regeln Schritt für Schritt, Übungen und Spielen gegen zwei
 3. **Spielen** – echtes Skat nach Skatordnung: Reizen, Skat aufnehmen oder Hand, Drücken, Farbe/Grand/Null (auch ouvert, Schneider/Schwarz ansagen), Bedienpflicht, Überreizen, Abrechnung mit Stufen-Rechnung. Lernhilfe (voll/wenig/keine): Rollen erklären, Reiz-Empfehlung, Spielwahl-Tabelle, erlaubte Karten markieren, Tipp mit Begründung, Zug zurück, Stich-Erklärung, Lehre nach dem Spiel. Gegnerstärke Leicht/Mittel/Stark/Meister (siehe v8 unten). Hausregeln Ramsch und Kontra/Re zuschaltbar.
 4. **Erfolge** – Rang (Kiebitz → Anfänger → Skatfreund → Vereinsspieler → Skatmeister → Altmeister, über Erfahrungspunkte aus Kapiteln, Übungen und Spielen), fünfzehn Abzeichen (erster Sieg, Schneider, Grand, Null, Hand, Verteidiger, 10/10, Lauf, alles gelesen, Stammgast, „Der Alte“), Punkteliste als Kreidetafel mit Bilanz.
 
-**Optik und Spielgefühl (22.10.2026, zweite Fassung – bis v8, abgelöst durch v9, siehe unten):** Skatabend in der Kneipe – grüner Filz mit Lichtkegel, Holzleiste, Messing-Knöpfe, Notizzettel für die Lernhilfe, Kreidetafel für Abrechnung und Liste; Schriften Fraunces/Nunito/Caveat (Google Fonts, mit Rückfall). Lena und Max als gezeichnete Gesichter (SVG in `js/spass.js`) mit Stimmung und Sprechblasen; Karten werden ausgeteilt, fliegen in den Stich und werden eingesammelt; Hand als Fächer; Konfetti bei Sieg und 10/10; Töne per WebAudio (abschaltbar).
+**Optik und Spielgefühl (22.10.2026, zweite Fassung – bis v8, längst abgelöst; gültig ist v10, siehe unten):** Skatabend in der Kneipe – grüner Filz mit Lichtkegel, Holzleiste, Messing-Knöpfe, Notizzettel für die Lernhilfe, Kreidetafel für Abrechnung und Liste; Schriften Fraunces/Nunito/Caveat (Google Fonts, mit Rückfall). Lena und Max als gezeichnete Gesichter (SVG in `js/spass.js`) mit Stimmung und Sprechblasen; Karten werden ausgeteilt, fliegen in den Stich und werden eingesammelt; Hand als Fächer; Konfetti bei Sieg und 10/10; Töne per WebAudio (abschaltbar).
 
 ## Aufbau
 ```
 index.html, style.css          Oberfläche (mobil zuerst, dunkler Tisch)
 js/app.js                      Navigation, Üben-Quiz, Liste, Einstellungen, Service-Worker-Registrierung
 js/spiel.js                    Spieltisch mit Lernhilfe (Klasse SkatSpiel)
-js/buehne.js                   Tischfarbe mit Farbflut, Stempel, „Der Alte“, Erklär-Popups (v9)
+js/buehne.js                   Symbole, Blatt von unten (Menü, Einstellungen), Erklär-Popups (v10)
 js/glossar.js                  Skat-Wörter für Wörterbuch und Popups (v9)
 js/lernen.js                   Kapitel-Inhalte und Mitmach-Beispiele
 js/aufgaben.js                 Übungsaufgaben (ohne DOM)
-js/spass.js                    Töne, Konfetti, Ränge/Erfahrung, Abzeichen, Gesichter, Sprechblasen
+js/spass.js                    Töne, Ränge/Erfahrung, Abzeichen
 js/skatregeln.js, js/skatki.js Regeln und Computerspieler – übernommen aus projects/hirntraining (Kopf-Fit), unverändert
 js/loeser.js                   exakter Löser: bestes Spiel aller bei offenen Karten
 js/blatt.js, js/gewichte.js    Blattbewertung (Gewinnchance je Spiel); gewichte.js ist erzeugt, nicht von Hand ändern
@@ -94,3 +94,14 @@ Anlass: „Der style ist noch immer sehr altbacken, und die Tips könnten aufpop
 **Geprüft (Chrome, kein echtes Handy):** automatisch durchgespielt in 390×844, 375×812, 412×915, 360×640, 320×568, 375×553, 844×390, 667×375, 768×1024, 1280×800: keine Überlagerung, kein abgeschnittener Text, Tipp immer ganz sichtbar. Dazu Lernhilfe wenig/keine und „Sofort spielen“, Update von v8 auf v9 mitten im Spiel (Spiel läuft weiter), Neuladen, Weiterspielen ohne Netz, Kontrast der Texte auf Lernen, Üben, Erfolge und auf allen acht Tischfarben beim Reizen (mindestens 4,5:1, große Schrift 3:1; ohne Zierbuchstaben und gesperrte Knöpfe). Ramsch (vier Größen) und Kontra (zwei Größen) gezielt gesucht und je eine Partie durchgespielt. Regeln und Gegner sind unverändert.
 Dabei drei falsche oder schwache Hinweise aus früheren Fassungen berichtigt: Im Ramsch gibt es keinen Partner mehr, beim eigenen Null heißt es nicht mehr „Trumpf ziehen“, und „Schmieren“ wird nur noch empfohlen, wenn der Stich dem Partner sicher ist.
 Nachmessen: `node werkzeug/groessen_test.mjs 45` (alle Größen gleichzeitig, knapp eine Minute).
+
+## Ruhiger grüner Tisch (25.12.2026, v10 – veröffentlicht)
+Anlass: v9 war dem Nutzer „total billig … zu überladen und kindisch“. Aus drei Entwürfen (`projects/skat-lernen-entwuerfe/`) gewählt: **C, grüner Tisch**.
+- **Weg:** Figuren, „Der Alte“, Sprechblasen, Stempel, Farbflut, Konfetti, Kacheln, Google-Schrift.
+- **Tisch:** einfarbig `#1d4a3a`, Kopf mit Pfeil/Titel/Menü, eine Standleiste, Stich, eine Hinweiszeile, Hand, darunter nur „Tipp“. Der Tipp ist eine weiße Karte über der Hand (ein Satz, „Karte spielen“, „Warum?“). Beim Spielen keine Tab-Leiste. Menü: Zug zurück, gespielte Karten, Einstellungen, Spiel abbrechen.
+- **Übrige Seiten:** weiß, Listen mit feinen Linien, Systemschrift. Einstellungen stehen unter „Erfolge“ und im Tischmenü.
+- **Größen:** Stichkarten richten sich per Container-Abfrage nach dem freien Platz (`--kw` in `.mitte`), `passeAn()` entfällt.
+- **Berichtigt (`js/meister.js`, `js/spiel.js`):** Über 23 gereizt zählt Null nur noch offen (46). Bisher galt Null dann beim Drücken als sicher überreizt, die Ansage-Tabelle zeigte „zu niedrig“ statt „nur offen“, und bei Null Hand standen falsche Werte (richtig 59 statt 35). Die Siegchance für Null offen ist geschätzt (Chance verdeckt im Quadrat), nicht gemessen.
+- Speicherformat unverändert; ein Spiel aus v9 läuft weiter.
+
+**Geprüft (Chrome, kein echtes Handy):** automatisch durchgespielt in 320×568, 360×640, 375×553, 375×812, 390×844, 412×915, 667×375, 844×390, 768×1024, 1280×800: keine Überlagerung, kein abgeschnittener Text. Auf kleinen Handys und quer rollt der Text hinter „Warum?“ in sich. Dazu Lernhilfe „Wenig“ mit „Sofort“, Ramsch, Update v9→v10 mitten im Spiel, Neuladen, ohne Netz, Textkontrast, Löser- und Rätseltest, Null offen bei Reizwert 35. Turnier Stark gegen alten Profi nach der Berichtigung: +5,0 ±3,7 (132 Blätter). Auch Lernhilfe „Keine“, „Zug zurück“ und „Gespielte Karten“ im Menü. Nicht gezielt geprüft: Kontra (war nur eingeschaltet).

@@ -24,7 +24,7 @@ function reihe(ks, { beschriftung = null, klasse = "" } = {}) {
 /** Mitmach-Beispiel: Karte antippen → Augen anzeigen, Summe läuft mit. */
 function augenSpiel() {
   const ks = karten("♣A", "♥10", "♠K", "♦D", "♣B", "♥9", "♠8", "♦7");
-  const info = h("p.hinweis", { text: "Tippe eine Karte an." });
+  const info = h("p.leise", { text: "Tippe eine Karte an." });
   let summe = 0, getippt = new Set();
   const el = h("div.kartenwahl", {}, ks.map((kk) => {
     const b = karteElement(kk, { tag: "button" });
@@ -42,7 +42,7 @@ function augenSpiel() {
 
 /** Mitmach-Beispiel: Welche Karte gewinnt? */
 function stichSpiel(spiel, ks, text) {
-  const info = h("p.hinweis", { text: "Welche Karte gewinnt den Stich? Tippe sie an. Die linke Karte wurde zuerst gespielt." });
+  const info = h("p.leise", { text: "Welche Karte gewinnt den Stich? Tippe sie an. Die linke Karte wurde zuerst gespielt." });
   const si = stichSieger(ks, spiel);
   const el = h("div.kartenwahl", {}, ks.map((kk, i) => {
     const b = karteElement(kk, { tag: "button" });
@@ -59,7 +59,7 @@ function stichSpiel(spiel, ks, text) {
 /** Mitmach-Beispiel: Welche Karten darfst du legen? */
 function bedienSpiel(spiel, stich, hand, text) {
   const legal = legaleKarten(hand, stich, spiel);
-  const info = h("p.hinweis", { text: "Im Stich liegt die obere Karte. Tippe in deiner Hand eine Karte an, die du legen darfst." });
+  const info = h("p.leise", { text: "Im Stich liegt die obere Karte. Tippe in deiner Hand eine Karte an, die du legen darfst." });
   const el = h("div.kartenwahl.viele", {}, hand.map((kk) => {
     const b = karteElement(kk, { tag: "button" });
     b.type = "button";
@@ -82,7 +82,7 @@ function spitzenSpiel() {
     const sp = spitzen(hand, spiel);
     const w = spielwert(spiel, { spitzenAnzahl: sp.anzahl });
     const name = spiel.art === "grand" ? "Grand" : { kreuz: "Kreuz", pik: "Pik", herz: "Herz", karo: "Karo" }[spiel.trumpf];
-    const loesung = h("p.hinweis", { text: " " });
+    const loesung = h("p.leise", { text: " " });
     wrap.replaceChildren(
       h("p", {}, h("b", { text: `Angenommen, du spielst ${name}.` }), " Mit oder ohne wie viele Spitzen? Bis wohin darfst du reizen?"),
       reihe(hand, { klasse: "klein" }),
@@ -100,7 +100,7 @@ function spitzenSpiel() {
 function trumpfSpiel(spiel, ks) {
   const trumpfe = new Set(ks.filter((k) => istTrumpf(k, spiel)).map((k) => k.id));
   const getippt = new Set();
-  const info = h("p.hinweis", { text: `${trumpfe.size} Karten sind Trumpf. Gefunden: 0.` });
+  const info = h("p.leise", { text: `${trumpfe.size} Karten sind Trumpf. Gefunden: 0.` });
   const el = h("div.kartenwahl.viele", {}, ks.map((kk) => {
     const b = karteElement(kk, { tag: "button" });
     b.type = "button";
@@ -133,12 +133,12 @@ function trumpfQuiz() {
   const zeige = () => {
     if (i >= fragen.length) { wrap.replaceChildren(h("p", { text: `${punkte} von ${fragen.length} richtig. ${punkte === fragen.length ? "Du hast Trumpf verstanden!" : "Lies die Stellen oben noch einmal – dann klappt es."}` }), h("div.knopfreihe", {}, h("button.knopf", { type: "button", text: "Noch einmal", onclick: () => { i = 0; punkte = 0; zeige(); } }))); return; }
     const f = fragen[i];
-    const info = h("p.hinweis");
+    const info = h("p.leise");
     const antwort = (ja) => {
       const richtig = ja === istTrumpf(f.karte, f.spiel);
       if (richtig) punkte++;
       info.textContent = (richtig ? "Richtig! " : "Nicht ganz. ") + f.erkl;
-      knoepfe.replaceChildren(h("button.knopf.primaer", { type: "button", text: i + 1 < fragen.length ? "Nächste Frage" : "Ergebnis", onclick: () => { i++; zeige(); } }));
+      knoepfe.replaceChildren(h("button.knopf.haupt", { type: "button", text: i + 1 < fragen.length ? "Nächste Frage" : "Ergebnis", onclick: () => { i++; zeige(); } }));
     };
     const knoepfe = h("div.knopfreihe", {}, h("button.knopf", { type: "button", text: "Ja, Trumpf", onclick: () => antwort(true) }), h("button.knopf", { type: "button", text: "Nein", onclick: () => antwort(false) }));
     wrap.replaceChildren(h("p", {}, h("b", { text: `Frage ${i + 1} von ${fragen.length}: ` }), f.text), h("div.kartenreihe", {}, karteElement(f.karte)), knoepfe, info);
@@ -184,7 +184,7 @@ export const KAPITEL = [
       { merke: "Farbspiel = eine Farbe ist Trumpf, plus alle vier Buben obendrauf. 11 Trümpfe, stärkster ist der Kreuz-Bube." },
 
       { titel: "Spielart 2: Der Grand", html: "„Grand“ heißt „groß“. Beim Grand gibt es <b>keine Trumpffarbe</b>. Trumpf sind <b>nur die vier Buben</b> – sonst nichts. Das sind also nur <b>4 Trümpfe</b>, in der gewohnten Reihenfolge Kreuz, Pik, Herz, Karo.<br><br>Alle vier Farben sind „normale“ Farben mit je 7 Karten: Ass, 10, König, Dame, 9, 8, 7.",
-        bauen: () => h("div", {}, reihe(karten("♣B", "♠B", "♥B", "♦B"), { beschriftung: ["Trumpf 1", "Trumpf 2", "Trumpf 3", "Trumpf 4"] }), h("p.hinweis", { text: "Mehr Trümpfe gibt es beim Grand nicht. Alle anderen Karten sind normale Farbkarten." })) },
+        bauen: () => h("div", {}, reihe(karten("♣B", "♠B", "♥B", "♦B"), { beschriftung: ["Trumpf 1", "Trumpf 2", "Trumpf 3", "Trumpf 4"] }), h("p.leise", { text: "Mehr Trümpfe gibt es beim Grand nicht. Alle anderen Karten sind normale Farbkarten." })) },
       { titel: "Beispiel-Stich im Grand", bauen: () => stichSpiel(SPIEL_GRAND, karten("♥10", "♥A", "♦B"), "Der Karo-Bube ist beim Grand Trumpf und sticht das Herz-Ass. Lägen nur Herz-Karten im Stich, würde das Ass gewinnen – vor der 10.") },
       { titel: "Wann spiele ich Grand?", html: "Wenn du <b>mehrere Buben</b> hast (am besten die zwei höchsten) <b>und</b> Asse in verschiedenen Farben, möglichst mit der 10 dazu. Dann holst du mit den Buben die Trümpfe der Gegner und mit den Assen die Augen. Der Grand hat den höchsten Grundwert: <b>24</b> – mehr als doppelt so viel wie Kreuz." },
       { merke: "Grand = nur die vier Buben sind Trumpf. Grundwert 24. Nur mit guten Buben und Assen spielen." },
@@ -233,8 +233,8 @@ export const KAPITEL = [
       { merke: "Der Hörer (Vorhand) ist im Vorteil: Bei gleichem Mut bekommt sie das Spiel, weil der Sager immer höher gehen muss." },
       { titel: "So berechnest du deinen Spielwert", html: "<b>Spielwert = Grundwert × Stufen.</b><br>Grundwert: Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24.<br>Stufen zählst du so zusammen:<table><tr><td>Spitzen („mit“ oder „ohne“)</td><td class='zahl'>1–11</td></tr><tr><td>+ Spiel (immer)</td><td class='zahl'>1</td></tr><tr><td>+ Hand (Skat nicht aufgenommen)</td><td class='zahl'>1</td></tr><tr><td>+ Schneider (Gegner ≤ 30 Augen)</td><td class='zahl'>1</td></tr><tr><td>+ Schneider angesagt (nur Hand)</td><td class='zahl'>1</td></tr><tr><td>+ Schwarz (alle Stiche)</td><td class='zahl'>1</td></tr><tr><td>+ Schwarz angesagt (nur Hand)</td><td class='zahl'>1</td></tr><tr><td>+ Ouvert (offen, nur Hand)</td><td class='zahl'>1</td></tr></table>" },
       { titel: "Spitzen: mit oder ohne", html: "Die <b>Spitzen</b> sind die obersten Trümpfe in lückenloser Reihe – gezählt vom Kreuz-Buben abwärts (Kreuz-B, Pik-B, Herz-B, Karo-B, dann Trumpf-Ass, -10, -K …).<ul><li>Hast du den Kreuz-Buben, spielst du <b>mit</b> so vielen Spitzen, wie du von oben lückenlos hast.</li><li>Hast du ihn nicht, spielst du <b>ohne</b> so vielen, wie dir von oben lückenlos fehlen.</li></ul>Mit und ohne zählen gleich viel!",
-        bauen: () => h("div", {}, h("p.hinweis", { text: "Beispiel: Kreuz-Bube und Pik-Bube da, Herz-Bube fehlt → „mit 2“." }), reihe(karten("♣B", "♠B", "♦B", "♥A"), { beschriftung: ["Spitze 1", "Spitze 2", "Lücke!", ""] }),
-          h("p.hinweis", { text: "Beispiel: Kreuz-Bube fehlt, Pik-Bube fehlt, Herz-Bube da → „ohne 2“." }), reihe(karten("♥B", "♦B", "♥A", "♥10"), { beschriftung: ["ohne 2", "", "", ""] })) },
+        bauen: () => h("div", {}, h("p.leise", { text: "Beispiel: Kreuz-Bube und Pik-Bube da, Herz-Bube fehlt → „mit 2“." }), reihe(karten("♣B", "♠B", "♦B", "♥A"), { beschriftung: ["Spitze 1", "Spitze 2", "Lücke!", ""] }),
+          h("p.leise", { text: "Beispiel: Kreuz-Bube fehlt, Pik-Bube fehlt, Herz-Bube da → „ohne 2“." }), reihe(karten("♥B", "♦B", "♥A", "♥10"), { beschriftung: ["ohne 2", "", "", ""] })) },
       { titel: "Rechenbeispiel", html: "Du hast Kreuz-Bube und Pik-Bube, den Herz-Buben nicht, und willst Herz spielen mit aufgenommenem Skat: <b>mit 2, Spiel 3</b> → 3 × 10 = <b>30</b>. Du darfst bis 30 reizen. Schaffst du Schneider, wäre es 4 × 10 = 40 wert – aber darauf solltest du beim Reizen nicht bauen." },
       { titel: "Vorsicht beim „ohne“", html: "Spielst du „ohne 2“ und findest im Skat den Kreuz-Buben, bist du plötzlich „mit 1“ – dein Spiel ist weniger wert als gedacht. Deshalb beim Reizen mit „ohne“ vorsichtig sein." },
       { titel: "Trainiere es", bauen: spitzenSpiel },
