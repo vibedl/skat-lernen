@@ -103,6 +103,9 @@ body.im-spiel .inhalt { max-width: none; padding: 0; }
 .person { display: flex; align-items: center; gap: 9px; min-width: 0; text-align: left; line-height: 1.2; } .person.q2 { flex-direction: row-reverse; text-align: right; } .ptext { min-width: 0; } .ptext b { display: block; font-size: 15px; } .ptext small { display: block; font-size: 12.5px; white-space: nowrap; color: var(--ton); }
 .wir { --ton: #ecca6a; } .die { --ton: #f3a48e; }
 .pbild { position: relative; display: block; flex: none; width: 42px; height: 42px; border-radius: 50%; } .portraet { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.portraet .m-froh, .portraet .m-traurig, .froh .m-ruhig, .traurig .m-ruhig { display: none; } .portraet :is(.blick, .brauen, .bl, .br) { transition: transform .25s ease; transform-box: fill-box; transform-origin: center; }
+.froh .m-froh, .traurig .m-traurig { display: inline; } .froh .brauen { transform: translateY(-.7px); } .traurig .bl { transform: rotate(-14deg); } .traurig .br { transform: rotate(14deg); }
+.denkt .blick { transform: translate(.1px, .45px); } .portraet .augen { transform-box: fill-box; transform-origin: center; animation: blinzeln 5.3s infinite; } .q2 .augen { animation-duration: 6.7s; animation-delay: 1.9s; } @keyframes blinzeln { 0%, 96%, 100% { transform: none; } 98% { transform: scaleY(.08); } }
 .person .pbild { box-shadow: 0 0 0 2px #1a4233, 0 0 0 4px var(--ton); } .person .pbild::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid transparent; }
 .person.denkt .pbild::after { inset: -7px; border-color: #fff transparent transparent; animation: kreisen .9s linear infinite; } @keyframes kreisen { to { transform: rotate(1turn); } }
 .krone { position: absolute; top: -13px; left: 50%; margin-left: -11px; width: 22px; height: 22px; } .krone .zeichen { width: 22px; height: 22px; color: #6d4c00; } .krone .fl { fill: #ffd75e; opacity: 1; }

@@ -1,6 +1,6 @@
 // Offline-Unterstützung: alle App-Dateien werden beim ersten Besuch gespeichert.
 // Bei jeder Änderung an Dateien VERSION erhöhen – und die gleiche Nummer in index.html (?v=…) eintragen.
-const VERSION = "skat-lernen-v11";
+const VERSION = "skat-lernen-v12";
 const DATEIEN = [
   "./", "index.html", "style.css", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png",
   "js/app.js", "js/ui.js", "js/engine.js", "js/deck.js", "js/skatregeln.js", "js/skatki.js",

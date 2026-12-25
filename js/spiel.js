@@ -245,13 +245,22 @@ export class SkatSpiel {
   }
   /** Seite eines Spielers aus deiner Sicht: "wir", "die" (Gegner) – im Ramsch ist jeder andere Gegner. */
   seite(p) { return istPartei(this.sp, 0, p) ? "wir" : "die"; }
+  /** Gesichter nach einem Stich – nur aus dem, was alle am Tisch sehen, nie aus den verdeckten Karten. */
+  mienen(sieger, augen) {
+    const { spiel, alleinspieler: a } = this.sp;
+    return [0, 1, 2].map((p) => {
+      if (spiel.art === "ramsch") return p === sieger && augen >= 10 ? "traurig" : "";
+      if (spiel.art === "null") return sieger !== a ? "" : p === a ? "traurig" : "froh";
+      return istPartei(this.sp, p, sieger) ? "froh" : augen >= 10 ? "traurig" : "";
+    });
+  }
   zeichneStand() {
     const sp = this.sp, a = sp.alleinspieler, art = sp.spiel?.art;
     this.standEl.hidden = !sp.spiel;
     if (!sp.spiel) return;
     for (const p of [1, 2]) {
       const x = this.personen[p], s = this.seite(p);
-      x.el.className = `person q${p} ${s}${p === a ? " allein" : ""}${sp.amZug === p && !sp.fertig && !this.zeigtStich ? " denkt" : ""}`;
+      x.el.className = `person q${p} ${s}${p === a ? " allein" : ""}${sp.amZug === p && !sp.fertig && !this.zeigtStich ? " denkt" : ""}${this.miene?.[p] ? ` ${this.miene[p]}` : ""}`;
       if (p === a && !x.krone) { x.krone = h("i.krone", { html: zeichen("krone") }); x.bild.append(x.krone); hupf(x.krone); }
       else if (p !== a && x.krone) { x.krone.remove(); x.krone = null; }
       x.rolle.textContent = art === "ramsch" ? (this.wenig ? `${sp.augen[p]} Augen` : "Gegner") : p === a ? "spielt allein" : s === "wir" ? "Partner" : "Gegner";
@@ -614,6 +623,7 @@ export class SkatSpiel {
     }
     const st = sp.stiche.at(-1), au = augenSumme(st.karten);
     this.zeigtStich = true;
+    this.miene = this.mienen(st.sieger, au);
     this.zeichne();
     this.zeichneSlots(st.karten, st.spieler, karte.id);
     this.slots.forEach((s, q) => { s.el.classList.remove("dran"); s.el.classList.toggle("sieger", q === st.sieger); });
@@ -627,6 +637,7 @@ export class SkatSpiel {
     this.stichEl.classList.remove("fertig", "weg");
     this.slots.forEach((s) => s.el.classList.remove("sieger"));
     this.zeigtStich = false;
+    this.miene = null;
     this.zeichneSlots();
     this.status("");
     return ok;
@@ -745,6 +756,8 @@ export class SkatSpiel {
     const sp = this.sp;
     const e = spielErgebnis(sp);
     const box = h("div.box.abrechnung");
+    this.miene = [0, 1, 2].map((p) => (e.ramsch ? (e.durchmarsch != null ? p === e.durchmarsch : !e.verlierer.includes(p)) : e.gewonnen === (p === e.alleinspieler)) ? "froh" : "traurig");
+    this.zeichneStand();
     const dreier = (titel, w) => h("div.dreier", {}, h("small", { text: titel }), NAMEN.map((n, i) => h("span", {}, n, h("b", { text: String(w[i]).replace("-", "−") }))));
     let eintrag;
     if (e.ramsch) {

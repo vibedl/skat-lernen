@@ -116,3 +116,9 @@ Anlass: „jetzt sehe ich nicht wirklich wer die Gegenspieler sind und Animation
 - **Speichern:** jetzt auch direkt nach jeder gespielten Karte.
 
 **Geprüft (Chrome, kein echtes Handy):** zehn Größen automatisch durchgespielt ohne Fund, dazu „Wenig“ mit „Sofort“, Ramsch und Kontra eingeschaltet; Bewegungen in Einzelbildern angesehen, keine hängenden Karten; reduzierte Bewegung; Update v10→v11 mitten im Spiel, Neuladen, ohne Netz; Textkontrast.
+
+## Gesichter (25.12.2026, v12 – veröffentlicht)
+Anlass: „wenn die Spieler Gesichter hätten. Wäre das cool. Der Style ist super so“. Nur die Porträts sind anders, der übrige Look bleibt.
+- `gesicht()` in `js/zeichen.js`: Augen, Brauen, Nase, drei Münder. Die Klassen `.froh` / `.traurig` außen wählen die Miene (`style.css`), dazu Blinzeln und ein gesenkter Blick beim Überlegen.
+- `mienen()` in `js/spiel.js`: Lena und Max freuen sich über Stiche ihrer Seite und ärgern sich ab 10 verlorenen Augen; im Null und Ramsch umgekehrt, wo ein Stich schadet. Grundlage ist nur der offene Stich, nie verdeckte Karten. Am Spielende zeigen sie Sieg oder Niederlage.
+- Geprüft in Chrome: zehn Größen ohne Fund, Mienen im Farbspiel gegen die Stiche abgeglichen, Update v11→v12 mitten im Spiel, Neuladen, ohne Netz. Mienen in Null und Ramsch nicht eigens angesehen.
