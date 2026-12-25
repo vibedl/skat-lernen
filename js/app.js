@@ -1,6 +1,7 @@
 // Skat lernen – App-Hülle: Bereiche Lernen · Üben · Spielen · Erfolge, Rang im Kopf, Einstellungen, Offline-Registrierung.
 import { h, sleep, debounced, toast, speicher } from "./ui.js";
-import { karteElement, kartenName } from "./deck.js";
+import { karteElement, kartenName, farbForm } from "./deck.js";
+import { begriffeVerlinken, popupZu, derAlte, leistenfarbe } from "./buehne.js";
 import { KAPITEL, kapitelAnsicht } from "./lernen.js";
 import { THEMEN, erzeugeAufgabe, pruefeAntwort } from "./aufgaben.js";
 import { SkatSpiel, STANDARD, NAMEN } from "./spiel.js";
@@ -33,24 +34,29 @@ aufFortschritt((ev) => {
 zeichneRang();
 
 /* ================================================================ Navigation */
-const kopfTitel = document.querySelector(".kopf-titel");
-const kopfZusatz = (text) => { kopfTitel.replaceChildren("Skat lernen", ...(text ? [h("small", { text })] : [])); };
+const infoPlatz = document.getElementById("spielansage");
 function zeige(tab, unter = null) {
   if (laufendesSpiel && tab !== "spielen") { laufendesSpiel.stop(); laufendesSpiel = null; }
-  kopfZusatz("");
+  popupZu();
+  infoPlatz.replaceChildren();
   aktuellerTab = tab;
   tabs.forEach((b) => b.classList.toggle("aktiv", b.dataset.tab === tab));
   inhalt.classList.toggle("spielfeld", tab === "spielen");
   document.body.classList.toggle("im-spiel", tab === "spielen");
+  leistenfarbe();
   window.scrollTo(0, 0);
   speicher.schreib("tab", tab);
   ({ lernen: lernenAnsicht, ueben: uebenAnsicht, spielen: spielenAnsicht, liste: erfolgeAnsicht })[tab](unter);
 }
 tabs.forEach((b) => (b.onclick = () => zeige(b.dataset.tab)));
-const zurueckKnopf = (text, fn) => h("button.zurueck", { type: "button", text: `‹ ${text}`, onclick: fn });
+const PFEIL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5.500L8 12l6.500 6.500"/></svg>';
+const zurueckKnopf = (text, fn) => h("button.zurueck", { type: "button", onclick: fn }, h("span", { html: PFEIL }), text);
+/** Großes, angeschnittenes Zeichen auf einer Farbkachel: Kartenfarbe oder Wert. */
+const zeichen = (z) => h("span.kz", { "aria-hidden": "true", ...(["kreuz", "pik", "herz", "karo"].includes(z) ? { html: farbForm(z) } : { text: z }) });
+const haken = () => h("span.haken", { html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 12.500l4.500 4.500 8.500-9.500"/></svg>' });
 
 /* ================================================================ Lernen */
-const KAPITEL_SYMBOL = { karten: ["A", "rot"], tisch: ["3", ""], spielarten: ["♣", "gruen"], bedienen: ["♥", "rot"], reizen: ["18", "blau"], abrechnen: ["61", ""], taktik: ["★", "blau"], woerter: ["?", "gruen"] };
+const KAPITEL_BILD = { karten: ["herz", "A"], spielarten: ["kreuz", "kreuz"], tisch: ["karo", "3"], bedienen: ["gelb", "herz"], reizen: ["lila", "18"], abrechnen: ["pik", "61"], taktik: ["minze", "karo"], woerter: ["orange", "ß"] };
 function lernenAnsicht(kapId = null) {
   const gelesen = new Set(speicher.lies("gelesen", []));
   if (kapId) {
@@ -59,11 +65,12 @@ function lernenAnsicht(kapId = null) {
     const naechstes = KAPITEL[idx + 1];
     if (!gelesen.has(kap.id)) { gelesen.add(kap.id); speicher.schreib("gelesen", [...gelesen]); gibXp(15, "Kapitel"); }
     if (gelesen.size >= KAPITEL.length) verleihe("leseratte");
+    const artikel = kapitelAnsicht(kap);
+    if (kap.id !== "woerter") begriffeVerlinken(artikel);
     inhalt.replaceChildren(
       zurueckKnopf("Alle Kapitel", () => zeige("lernen")),
-      h("h2.seitentitel", { text: kap.titel }),
-      h("p.untertitel", { text: kap.kurz }),
-      kapitelAnsicht(kap),
+      h(`div.kapitelkopf.f-${KAPITEL_BILD[kap.id][0]}`, {}, zeichen(KAPITEL_BILD[kap.id][1]), h("h2", { text: kap.titel }), h("p", { text: kap.kurz })),
+      artikel,
       h("div.knopfreihe", { style: { marginTop: "18px" } },
         naechstes ? h("button.knopf.primaer.breit", { type: "button", text: `Weiter: ${naechstes.titel}`, onclick: () => zeige("lernen", naechstes.id) })
           : h("button.knopf.primaer.breit", { type: "button", text: "Jetzt üben", onclick: () => zeige("ueben") }),
@@ -71,37 +78,35 @@ function lernenAnsicht(kapId = null) {
     );
     return;
   }
-  inhalt.replaceChildren(
-    h("h2.seitentitel", { text: "Skat lernen" }),
-    h("p.untertitel", { text: `Acht kurze Kapitel, ${gelesen.size} von ${KAPITEL.length} gelesen. Jedes Kapitel bringt Erfahrung.` }),
-    h("div.blattliste", {}, KAPITEL.map((kap) => {
-      const [sym, farbe] = KAPITEL_SYMBOL[kap.id] ?? ["•", ""];
-      return h("button.kachel", { type: "button", onclick: () => zeige("lernen", kap.id) },
-        h("div.zeile", {}, h("span.symbol" + (farbe ? "." + farbe : ""), { text: sym }), h("div", { style: { flex: "1" } }, h("h3", { text: kap.titel }), h("p", { text: kap.kurz })), gelesen.has(kap.id) ? h("span.fertig", { text: "gelesen" }) : null));
-    })),
-    h("div.box.merke", { style: { marginTop: "18px" } }, h("h3", { text: "So geht's am schnellsten" }), h("p", { text: "Ein Kapitel lesen, die passende Übung machen, dann ein paar Runden mit voller Lernhilfe spielen. Lena und Max erklären nichts – aber die Lernhilfe schon." })),
-  );
+  // Das nächste ungelesene Kapitel steht groß oben, die übrigen darunter als Farbfeld
+  const dran = KAPITEL.find((k) => !gelesen.has(k.id)) ?? null;
+  const kachel = (kap, gross) => h(`button.feld.f-${KAPITEL_BILD[kap.id][0]}${gross ? ".gross" : ""}`, { type: "button", onclick: () => zeige("lernen", kap.id) },
+    zeichen(KAPITEL_BILD[kap.id][1]), h("h3", { text: kap.titel }), gross ? h("p", { text: kap.kurz }) : null, gross ? h("span.los", { text: gelesen.size ? "Weiterlernen" : "Hier anfangen" }) : gelesen.has(kap.id) ? h("span.fertig", { "aria-label": "gelesen" }, haken()) : null);
+  inhalt.replaceChildren(...[
+    h("h2.seitentitel", { text: dran ? (gelesen.size ? "Weiter geht’s" : "Lerne Skat") : "Alles gelesen" }),
+    h("div.wegleiste", { role: "img", "aria-label": `${gelesen.size} von ${KAPITEL.length} Kapiteln gelesen` }, KAPITEL.map((k) => h(`i${gelesen.has(k.id) ? ".f-" + KAPITEL_BILD[k.id][0] : ""}`))),
+    h("div.felder", {}, dran ? kachel(dran, true) : null, KAPITEL.filter((k) => k !== dran).map((k) => kachel(k, false))),
+    h("div.alterbox", {}, derAlte(), h("div.sprech", {}, h("b", { text: "Mein Rat: " }), "Ein Kapitel lesen, die passende Übung machen, dann spielen. Am Tisch melde ich mich mit Tipps.")),
+  ].filter(Boolean));
 }
 const passendesThema = (kapId) => ({ karten: "augen", spielarten: "trumpf", bedienen: "bedienen", reizen: "reizwert", abrechnen: "spielwert", taktik: "alles", tisch: "stich", woerter: "alles" })[kapId] ?? "alles";
 
 /* ================================================================ Üben */
-const THEMA_SYMBOL = { augen: ["11", "rot"], trumpf: ["B", "gruen"], stich: ["A", ""], bedienen: ["♠", ""], spitzen: ["♣", "gruen"], reizwert: ["24", "blau"], spielwert: ["×", "rot"], alles: ["?", "blau"] };
-const sterne = (n) => (n >= 10 ? "★★★" : n >= 8 ? "★★☆" : n >= 5 ? "★☆☆" : "☆☆☆");
+const THEMA_BILD = { augen: ["herz", "11"], trumpf: ["kreuz", "B"], stich: ["karo", "A"], bedienen: ["orange", "pik"], spitzen: ["minze", "kreuz"], reizwert: ["lila", "24"], spielwert: ["pik", "×"], alles: ["pink", "?"] };
+const STERN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500l2.900 6.100 6.600.900-4.800 4.700 1.200 6.700L12 17.700l-5.900 3.200 1.200-6.700L2.500 9.500l6.600-.9z"/></svg>';
+const sterne = (n) => h("span.sterne", { role: "img", "aria-label": `Bestes Ergebnis ${n} von 10` }, [5, 8, 10].map((ab) => h(`i${n >= ab ? ".an" : ""}`, { html: STERN })));
 function uebenAnsicht(themaId = null) {
   const beste = speicher.lies("beste", {});
   if (themaId === "raetsel") return raetselAnsicht();
   if (themaId) return quiz(THEMEN.find((t) => t.id === themaId));
   inhalt.replaceChildren(
     h("h2.seitentitel", { text: "Üben" }),
-    h("p.untertitel", { text: "Je 10 Aufgaben. Drei Sterne gibt es für 10 von 10 – und jede richtige Antwort bringt Erfahrung." }),
+    h("p.untertitel", { text: "Je zehn Aufgaben. Drei Sterne gibt es nur für zehn von zehn." }),
     h("button.raetselkarte", { type: "button", onclick: () => zeige("ueben", "raetsel") },
-      h("span.rk-karten", { "aria-hidden": "true" }, ["kreuz-4", "herz-7", "pik-3"].map((id) => { const [farbe, r] = id.split("-"); return karteElement(ALLE_KARTEN.find((k) => k.farbe === farbe && k.rang === +r)); })),
-      h("span", {}, h("b", { text: "Endspiel-Rätsel" }), h("span", { text: `Alle Karten liegen offen, nur eine Karte gewinnt. Findest du sie? ${zaehler("raetsel") ? `Schon ${zaehler("raetsel")} gelöst.` : ""}` }))),
-    h("div.blattliste", {}, THEMEN.map((t) => {
-      const [sym, farbe] = THEMA_SYMBOL[t.id] ?? ["•", ""];
-      return h("button.kachel", { type: "button", onclick: () => zeige("ueben", t.id) },
-        h("div.zeile", {}, h("span.symbol" + (farbe ? "." + farbe : ""), { text: sym }), h("div", { style: { flex: "1" } }, h("h3", { text: t.titel }), h("p", { text: t.text })), h("span.sterne", { "aria-label": `Bestes Ergebnis ${beste[t.id] ?? 0} von 10`, text: sterne(beste[t.id] ?? 0) })));
-    })),
+      h("span.rk-karten", { "aria-hidden": "true" }, ["kreuz-4", "herz-7", "pik-5"].map((id) => { const [farbe, r] = id.split("-"); return karteElement(ALLE_KARTEN.find((k) => k.farbe === farbe && k.rang === +r)); })),
+      h("span.rk-text", {}, h("b", { text: "Endspiel-Rätsel" }), h("span", { text: `Alle Karten offen, nur eine gewinnt. Welche? ${zaehler("raetsel") ? `Schon ${zaehler("raetsel")} gelöst.` : ""}` }))),
+    h("div.streifen", {}, THEMEN.map((t) => h(`button.streif.f-${THEMA_BILD[t.id][0]}`, { type: "button", onclick: () => zeige("ueben", t.id) },
+      zeichen(THEMA_BILD[t.id][1]), h("span.st-text", {}, h("h3", { text: t.titel }), h("p", { text: t.text })), sterne(beste[t.id] ?? 0)))),
   );
 }
 
@@ -161,8 +166,7 @@ async function quiz(thema) {
       const opts = a.antwort === "janein" ? [true, false] : a.optionen;
       antworten.querySelectorAll("button").forEach((b, i) => { b.onclick = null; b.disabled = true; if (opts[i] === a.richtig) b.classList.add("richtig"); else if (opts[i] === antwort) b.classList.add("falsch"); });
     }
-    erkl.textContent = (ok ? "Richtig! " : "Nicht ganz. ") + a.erklaerung;
-    erkl.classList.add(ok ? "gut" : "schlecht");
+    erkl.replaceChildren(derAlte(), h(`div.sprech.${ok ? "gut" : "schlecht"}`, {}, h("b", { text: ok ? "Richtig! " : "Nicht ganz. " }), a.erklaerung));
     zeigeZaehler(r);
     if (ok && serie >= 3) { serieEl.classList.remove("heiss"); void serieEl.offsetWidth; serieEl.classList.add("heiss"); }
     weiter.hidden = false;
@@ -176,9 +180,9 @@ async function quiz(thema) {
   if (richtig === runden) { verleihe("zehn-von-zehn"); gibXp(30, "Bonus"); konfetti(); klang.sieg(); }
   else if (richtig >= 8) klang.richtig();
   inhalt.replaceChildren(zurueckKnopf("Übungen", () => zeige("ueben")), h("h2.seitentitel", { text: thema.titel }),
-    h("div.box", {}, h("p.ergebnis-sterne", { text: sterne(richtig) }), h("h3", { text: `${richtig} von ${runden} richtig`, style: { textAlign: "center" } }),
+    h("div.box", {}, h("div.ergebnis-sterne", {}, sterne(richtig)), h("h3", { text: `${richtig} von ${runden} richtig`, style: { textAlign: "center" } }),
       h("p", { style: { textAlign: "center" }, text: richtig === runden ? "Perfekt – das sitzt! Drei Sterne." : richtig >= 8 ? "Stark! Noch eine Runde für den dritten Stern." : richtig >= 5 ? "Gut dabei. Schau noch einmal ins Kapitel, dann klappt der Rest." : "Noch wackelig – lies das passende Kapitel und versuch es gleich noch mal." }),
-      neuerRekord ? h("p.hinweis", { style: { textAlign: "center" }, text: "Neue Bestleistung!" }) : null),
+      neuerRekord ? h("p.hinweis", { style: { textAlign: "center" }, text: "Neue Bestleistung" }) : null),
     h("div.knopfreihe", { style: { marginTop: "14px" } },
       h("button.knopf.primaer.breit", { type: "button", text: "Noch einmal", onclick: () => zeige("ueben", thema.id) }),
       h("button.knopf.breit", { type: "button", text: "Andere Übung", onclick: () => zeige("ueben") })));
@@ -213,7 +217,7 @@ function raetselAnsicht() {
       eigene.querySelectorAll("button").forEach((b) => { b.disabled = true; b.classList.add(b.dataset.id === r.richtig ? "markiert" : b.dataset.id === k.id ? "falschewahl" : "blass"); });
       const satz = (karte) => { const l = linie(karte), e = l.at(-1); return `${l.map((x) => `${NAMEN[x.spieler]} ${kartenName(x.karte)}`).join(", ")} – ${e.sieger === 0 ? "Stich für dich" : `Stich für ${NAMEN[e.sieger]}`} (${e.augen} Augen).`; };
       if (ok) { serie++; klang.richtig(); gibXp(10 + 5 * stufe, "Rätsel"); if (zaehle("raetsel") >= 25) verleihe("raetsel"); } else { serie = 0; klang.falsch(); }
-      loesung.replaceChildren(h(`div.lernhilfe.urteil.${ok ? "stark" : "schwach"}`, {},
+      loesung.replaceChildren(h(`div.zettel.urteil.${ok ? "stark" : "schwach"}`, {},
         h("b", { text: ok ? `Richtig!${serie > 1 ? ` ${serie} in Folge.` : ""}` : `Nein, ${kartenName(werte[0].karte)} war es.` }),
         h("p", { text: `Bestes Spiel nach ${kartenName(werte[0].karte)}: ${satz(werte[0].karte)}` }), ok ? null : h("p", { text: `Nach ${kartenName(k)}: ${satz(k)}` }),
         h("div.chancen", {}, werte.map((w) => h(`div.chance${w.karte.id === k.id ? ".mein" : ""}`, {}, h("span", { text: kartenName(w.karte) }), h("span.cbalken", {}, h("i", { style: { width: `${Math.round(100 * w.augen / r.summe)}%` } })), h("b", { text: `${w.augen} Augen` }))))),
@@ -229,13 +233,11 @@ function raetselAnsicht() {
 function spielenAnsicht() {
   if (laufendesSpiel) laufendesSpiel.stop();
   const wurzel = h("div");
-  const hilfeName = { voll: "volle Lernhilfe", wenig: "wenig Hilfe", keine: "ohne Hilfe" }[einstellungen.hilfe];
-  const staerkeName = ["", "leichte Gegner", "mittlere Gegner", "starke Gegner", "Meister-Gegner"][einstellungen.staerke];
   inhalt.replaceChildren(wurzel);
-  kopfZusatz(`${staerkeName} · ${hilfeName}`);
   laufendesSpiel = new SkatSpiel(wurzel, {
     einstellungen,
     liste: speicher.lies("liste", []),
+    infoPlatz,
     aufAenderung: (l) => speicher.schreib("liste", l),
   });
   laufendesSpiel.start().catch((err) => { console.error(err); speicher.schreib("laufend", null); toast("Fehler im Spiel – neues Spiel wird begonnen", "warn"); if (aktuellerTab === "spielen") spielenAnsicht(); });
@@ -258,14 +260,14 @@ function erfolgeAnsicht() {
   const rangIdx = RAENGE.findIndex((x) => x.name === r.name) + 1;
   inhalt.replaceChildren(...[
     h("h2.seitentitel", { text: "Deine Erfolge" }),
-    h("div.box", {}, h("div.rangkarte", {}, h("span.stern", { text: String(rangIdx) }),
-      h("div", { style: { flex: "1" } }, h("h3", { text: `Rang ${rangIdx}: ${r.name}` }), h("p.hinweis", { text: r.text }),
+    h("div.rangkarte.f-lila", {}, h("span.kz", { "aria-hidden": "true", text: String(rangIdx) }),
+      h("div", {}, h("h3", { text: r.name }), h("p.hinweis", { text: r.text }),
         h("div.xpbalken", {}, h("i", { style: { width: `${Math.round(r.anteil * 100)}%` } })),
-        h("p.hinweis", { text: r.naechster ? `${f.xp} Erfahrung · noch ${r.naechster.ab - f.xp} bis „${r.naechster.name}“` : `${f.xp} Erfahrung · höchster Rang erreicht` })))),
+        h("p.hinweis", { text: r.naechster ? `${f.xp} Erfahrung · noch ${r.naechster.ab - f.xp} bis „${r.naechster.name}“` : `${f.xp} Erfahrung · höchster Rang erreicht` }))),
     h("div.box", {}, h("h3", { text: `Abzeichen (${f.abzeichen.length} von ${ABZEICHEN.length})` }),
       h("div.abzeichenraster", {}, ABZEICHEN.map((a) => h(`div.abzeichen${f.abzeichen.includes(a.id) ? "" : ".offen"}`, { title: a.text }, medaille(a.icon), h("b", { text: a.name }), h("span", { text: a.text }))))),
     liste.length ? bilanz(liste, eigene, gegen, verteidigt) : null,
-    h("h2.seitentitel", { style: { marginTop: "26px", fontSize: "1.35rem" }, text: "Punkteliste" }),
+    h("h2.seitentitel", { style: { marginTop: "26px", fontSize: "1.6rem" }, text: "Punkteliste" }),
     h("p.untertitel", { text: liste.length ? `${liste.length} Spiel${liste.length > 1 ? "e" : ""} · gewonnen zählt den Spielwert, verloren das Doppelte als Minus.` : "Noch keine Spiele. Geh auf „Spielen“ und reize mit!" }),
     liste.length ? h("div.tafel", {}, h("div.tabellenrahmen", {}, h("table.liste", {},
       h("thead", {}, h("tr", {}, h("th", { text: "Nr." }), h("th", { text: "Spiel" }), ...NAMEN.map((n) => h("th.zahl", { text: n })))),

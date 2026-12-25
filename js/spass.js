@@ -1,5 +1,6 @@
 // Spaß-Bausteine: Töne (WebAudio, ohne Dateien), Konfetti, Ränge/Erfahrung, Abzeichen, Gesichter, Sprechblasen.
 import { h, speicher } from "./ui.js";
+import { FORM } from "./deck.js";
 
 /* ================================================================ Töne */
 let ctx = null;
@@ -32,17 +33,18 @@ export const klang = {
 };
 
 /* ================================================================ Konfetti */
-export function konfetti({ dauer = 2200, anzahl = 120 } = {}) {
+export function konfetti({ dauer = 2600, anzahl = 130 } = {}) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = h("canvas.konfetti");
   document.body.append(c);
   const dpr = Math.min(2, devicePixelRatio || 1);
   c.width = innerWidth * dpr; c.height = innerHeight * dpr;
   const g = c.getContext("2d"); g.scale(dpr, dpr);
-  const farben = ["#e5b84a", "#c8321f", "#1f5fb0", "#f3eee2", "#7cc27e", "#f28c28"];
+  const farben = ["#ffc21a", "#ff4d63", "#4d86ff", "#ffffff", "#2fd49b", "#ff8a3d"];
+  const formen = Object.values(FORM).map((f) => new Path2D(f.match(/ d="([^"]+)"/)[1])); // Herz, Pik, Kreuz, Karo
   const teile = Array.from({ length: anzahl }, () => ({
     x: innerWidth / 2 + (Math.random() - 0.5) * innerWidth * 0.5, y: innerHeight * 0.35,
-    vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4, r: 4 + Math.random() * 5, w: Math.random() * Math.PI, dw: (Math.random() - 0.5) * 0.3, f: farben[Math.floor(Math.random() * farben.length)],
+    vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4, r: 0.5 + Math.random() * 0.8, form: formen[Math.floor(Math.random() * 4)], w: Math.random() * Math.PI, dw: (Math.random() - 0.5) * 0.3, f: farben[Math.floor(Math.random() * farben.length)],
   }));
   const start = performance.now();
   const lauf = (t) => {
@@ -51,7 +53,7 @@ export function konfetti({ dauer = 2200, anzahl = 120 } = {}) {
     for (const p of teile) {
       p.vy += 0.35; p.x += p.vx; p.y += p.vy; p.vx *= 0.99; p.w += p.dw;
       g.save(); g.translate(p.x, p.y); g.rotate(p.w); g.fillStyle = p.f; g.globalAlpha = Math.max(0, 1 - el / dauer);
-      g.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); g.restore();
+      g.scale(p.r * Math.cos(p.w * 1.7), p.r); g.translate(-12, -12); g.fill(p.form); g.restore();
     }
     if (el < dauer) requestAnimationFrame(lauf); else c.remove();
   };
@@ -149,21 +151,20 @@ export function zeigeAufstieg(r) {
 }
 
 /* ================================================================ Gesichter und Sprechblasen */
-/** Porträt als SVG. laune: "neutral" | "froh" | "sauer" | "denkt" | "stolz" */
+/** Lena und Max als Figur, die über ihren Farbkreis hinausragt. laune: "neutral" | "froh" | "sauer" | "denkt" | "stolz" */
 export function gesicht(wer, laune = "neutral") {
-  const lena = wer === "Lena", T = "#2a1f18";
-  const brauen = { sauer: "M34 42l9 3M66 42l-9 3", denkt: "M34 41q4-3 9-1M57 44q5-2 9 0", stolz: "M34 40q4-4 9-2M57 38q5-2 9 2", froh: "M34 40q4-4 9-1M57 39q5-3 9 1" }[laune] ?? "M34 42q4-3 9-1M57 41q5-2 9 1";
-  const augen = laune === "froh" ? `<path d="M35 49q3.500-4 7 0M58 49q3.500-4 7 0" stroke="${T}" stroke-width="2.200" fill="none" stroke-linecap="round"/>`
-    : `<g fill="#fff"><ellipse cx="38.500" cy="49" rx="4" ry="3.200"/><ellipse cx="61.500" cy="49" rx="4" ry="3.200"/></g><g fill="${T}"><circle cx="${laune === "denkt" ? 40 : 38.5}" cy="${laune === "denkt" ? 47.6 : 49}" r="2.100"/><circle cx="${laune === "denkt" ? 63 : 61.5}" cy="${laune === "denkt" ? 47.6 : 49}" r="2.100"/></g>`;
-  const mund = { froh: '<path d="M41 62q9 11 18 0z" fill="#7d2418"/><path d="M43 62.500h14l-1 2.500H44z" fill="#fff"/>', sauer: `<path d="M43 66q7-5 14 0" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`, denkt: `<path d="M45 64.500q5-1 9 .5" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`, stolz: `<path d="M42 62q9 6 17-1" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>` }[laune] ?? `<path d="M43 63q7 3.500 14 0" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`;
-  const haut = lena ? "#f0c6a0" : "#dcab80", schatten = lena ? "#dda878" : "#c08c60";
-  const hals = `<path d="M42 66h16v14q-8 7-16 0z" fill="${schatten}"/>`;
-  const kopf = `<path d="M28 45c0-15 9-23 22-23s22 8 22 23c0 16-10 29-22 29S28 61 28 45z" fill="${haut}"/><path d="M50 49v7l-3 1.500" stroke="${schatten}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
-  const wange = '<g fill="#e08a6a" opacity=".35"><circle cx="34.500" cy="58" r="4.500"/><circle cx="65.500" cy="58" r="4.500"/></g>';
+  const lena = wer === "Lena", T = "#24103a", haar = lena ? "#ff7a3d" : T, blick = { denkt: [1.6, -2.6], stolz: [0, 1], sauer: [0, 1.4] }[laune] ?? [0, 0];
+  const brauen = { sauer: "M39 48l13 5M81 48l-13 5", denkt: "M39 45q7-5 13-2M68 50h13", stolz: "M39 45q7-6 13-2M68 43q7-4 13 2", froh: "M39 44q6-6 13-2M68 42q7-4 13 2" }[laune] ?? "M40 47q6-4 12-1M68 46q6-3 12 1";
+  const augen = laune === "froh" ? `<path d="M40 58q6-8 12 0M68 58q6-8 12 0" stroke="${T}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+    : `<circle cx="46" cy="58" r="7" fill="#fff"/><circle cx="74" cy="58" r="7" fill="#fff"/><g fill="${T}" transform="translate(${blick[0]} ${blick[1]})"><circle cx="46" cy="58" r="3.600"/><circle cx="74" cy="58" r="3.600"/></g>${laune === "stolz" ? `<path d="M38 57a8 8 0 0 1 16 0zM66 57a8 8 0 0 1 16 0z" fill="${lena ? "#f7bd95" : "#d99a6c"}"/>` : ""}`;
+  const mund = { froh: `<path d="M47 71h26c0 10-5 15-13 15s-13-5-13-15z" fill="${T}"/><path d="M53 82q7-6 14 0-7 6-14 0z" fill="#ff5a6e"/>`, sauer: `<path d="M50 80q10-8 20 0" stroke="${T}" stroke-width="4" fill="none" stroke-linecap="round"/>`, denkt: `<circle cx="64" cy="77" r="4" fill="${T}"/>`, stolz: `<path d="M50 74q12 9 22-3" stroke="${T}" stroke-width="4" fill="none" stroke-linecap="round"/>` }[laune] ?? `<path d="M51 75q9 6 18 0" stroke="${T}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  const haut = lena ? "#ffd3b0" : "#e8ad80", schatten = lena ? "#f7bd95" : "#d0915f";
   const bild = lena
-    ? `<path d="M50 13c-20 0-29 14-28 32 .5 12-3 22-6 29 10 4 58 4 68 0-3-7-6.500-17-6-29 1-18-8-32-28-32z" fill="#8c3b1c"/><path d="M10 100c2-17 14-22 28-24q12 9 24 0c14 2 26 7 28 24z" fill="#b3392a"/>${hals}<path d="M38 76q12 12 24 0l4 1.500q-16 17-32 0z" fill="#f3e6cf"/>${kopf}${wange}<path d="M27 47c-1-16 8-26 23-26s24 10 23 26c-3-7-9-12-15-17-7 6-19 9-31 17z" fill="#a4491f"/><path d="M58 30c6 4 11 8 15 17" stroke="#7a3014" stroke-width="1.500" fill="none"/><g fill="#e5b84a"><circle cx="27.500" cy="59" r="2.600"/><circle cx="72.500" cy="59" r="2.600"/></g>`
-    : `<path d="M8 100c2-17 15-22 30-24q12 9 24 0c15 2 28 7 30 24z" fill="#2f4f6b"/>${hals}<path d="M36 76l14 12 14-12 5 2-13 17-6-6-6 6-13-17z" fill="#e9e2d2"/>${kopf}<path d="M28 50c1 17 9 27 22 27s21-10 22-27c-2 6-4 9-8 10-4-3-9-3.500-14-3.500S40 57 36 60c-4-1-6-4-8-10z" fill="#4a3a30"/><path d="M27 45c-2-17 8-27 23-27 16 0 25 10 23 27-2-6-4-9-6-13-10 2-22 1-30-4-5 4-8 10-10 17z" fill="#3a2d26"/><g fill="none" stroke="#c99b3c" stroke-width="1.800"><circle cx="38.500" cy="49" r="7"/><circle cx="61.500" cy="49" r="7"/><path d="M45.500 48q4.500-2.500 9 0"/></g>`;
-  return h("span.gesicht", { html: `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="rund-${wer}"><circle cx="50" cy="50" r="48"/></clipPath></defs><g clip-path="url(#rund-${wer})"><rect width="100" height="100" fill="${lena ? "#dcc48e" : "#a9bcae"}"/>${bild}<path d="${brauen}" stroke="${lena ? "#7a3014" : "#2f241e"}" stroke-width="2.400" fill="none" stroke-linecap="round"/>${augen}${mund}</g><circle cx="50" cy="50" r="48" fill="none" stroke="#e5b84a" stroke-width="3"/></svg>` });
+    ? `<path d="M60 8C30 8 19 28 20 52c1 18-10 24-8 40 2 14 18 16 28 12h40c10 4 26 2 28-12 2-16-9-22-8-40 1-24-10-44-40-44z" fill="${haar}"/><path d="M12 130c0-22 16-32 48-32s48 10 48 32z" fill="#ffc21a"/><path d="M50 84h20v18q-10 9-20 0z" fill="${schatten}"/><path d="M42 98q18 20 36 0l6 2q-24 30-48 0z" fill="#fff"/>
+      <rect x="32" y="26" width="56" height="66" rx="27" fill="${haut}"/><path d="M29 54c-3-24 8-37 31-37s34 13 31 37c-12-3-22-10-29-20-7 11-18 18-33 20z" fill="${haar}"/><circle cx="29" cy="74" r="5" fill="#7a2bd6"/><circle cx="91" cy="74" r="5" fill="#7a2bd6"/><g fill="#ff8a7a" opacity=".55"><circle cx="40" cy="70" r="5"/><circle cx="80" cy="70" r="5"/></g>`
+    : `<path d="M8 130c0-22 18-32 52-32s52 10 52 32z" fill="#1557e6"/><path d="M48 84h24v18q-12 9-24 0z" fill="${schatten}"/><path d="M40 99l20 17 20-17 8 4-28 27-28-27z" fill="#fff"/><rect x="31" y="24" width="58" height="66" rx="26" fill="${haut}"/>
+      <path d="M31 54h7c2 11 8 13 22 13s20-2 22-13h7c3 28-8 44-29 44S28 82 31 54z" fill="${T}"/><path d="M45 69h30c0 12-6 18-15 18s-15-6-15-18z" fill="${haut}"/><path d="M29 44c-3-23 9-35 31-35s34 12 31 35z" fill="#7a2bd6"/><rect x="26" y="37" width="68" height="12" rx="6" fill="#a866f5"/><circle cx="60" cy="8" r="7" fill="#fff"/>`;
+  return h(`span.gesicht.${laune}`, { html: `<svg viewBox="0 0 120 124" aria-hidden="true"><defs><clipPath id="platz-${wer}"><path d="M0-10h120v76a56 56 0 0 1-120 0z" transform="translate(4 0) scale(.933 1)"/></clipPath></defs><circle cx="60" cy="67" r="54" fill="${lena ? "#ffb3cf" : "#8ff0cf"}"/><g clip-path="url(#platz-${wer})"><g class="figur-kopf">${bild}<path d="${brauen}" stroke="${lena ? "#b8481b" : T}" stroke-width="4" fill="none" stroke-linecap="round"/><g class="augen">${augen}</g>${mund}</g></g></svg>` });
 }
 
 /** Sprechblase an ein Element hängen (kurz sichtbar). */

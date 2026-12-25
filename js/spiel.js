@@ -1,6 +1,6 @@
 // Skat gegen zwei Computer (Lena und Max) mit Lernhilfe. Regeln: skatregeln.js, Computer: skatki.js.
 import { h, sleep, debounced, toast, speicher } from "./ui.js";
-import { karteElement, kartenName, BLAETTER, farbSymbol } from "./deck.js";
+import { karteElement, kartenName, BLAETTER, farbSymbol, farbForm, neuesDeck } from "./deck.js";
 import { denkpause } from "./engine.js";
 import {
   neuesSkatSpiel, reizFrage, reizAntwort, reizErgebnis, nimmSkat, druecke, sageAn, starteRamsch,
@@ -10,6 +10,7 @@ import {
 import { merkeGebot } from "./meister.js";
 import { SPIELE } from "./blatt.js";
 import { denke } from "./denker.js";
+import { tischfarbe, mitteVon, stempel, derAlte, begriffeVerlinken, popupZu } from "./buehne.js";
 import { klang, konfetti, gibXp, zaehle, verleihe, gesicht, sprechblase, spruch, medaille } from "./spass.js";
 
 export const NAMEN = ["Du", "Lena", "Max"];
@@ -90,6 +91,14 @@ export function ueberreizHinweis(spiel, kartenMitSkat, wert) {
   return `${kopf} Das reicht nicht, auch mit Schneider oder Schwarz nicht. Du wärst überreizt, und ein überreiztes Spiel ist immer verloren.`;
 }
 
+/** Tischfarbe zum Spiel: Farbspiel = Trumpffarbe, sonst Grand, Null, Ramsch. */
+const tischZu = (spiel) => (!spiel ? "neutral" : spiel.art === "farbe" ? spiel.trumpf : spiel.art);
+const SYMBOL = {
+  tipp: '<path d="M9 18.500h6M10 21.500h4M12 2.500a6.500 6.500 0 0 0-3.700 11.800c.7.500 1 1.200 1 2v.2h5.400v-.2c0-.8.300-1.500 1-2A6.500 6.500 0 0 0 12 2.500z"/>',
+  zurueck: '<path d="M8.500 5L4 9.500 8.500 14M4.500 9.500h9.500a5.500 5.500 0 0 1 0 11h-3"/>',
+  karten: '<rect x="3" y="5" width="9" height="13" rx="2"/><path d="M15 6.500l3.800 1a2 2 0 0 1 1.400 2.400l-2.200 8.400a2 2 0 0 1-2.400 1.400l-1.600-.4"/><path d="M5.500 9.500h4M5.500 13h4"/>',
+};
+const symbol = (name) => h("span.ksymbol", { "aria-hidden": "true", html: `<svg viewBox="0 0 24 24">${SYMBOL[name]}</svg>` });
 const prozent = (p) => `${Math.round(p * 100)} %`;
 /** Urteil über einen Zug: Wie viel Siegchance hat er gegenüber der besten Karte gekostet? */
 export function zugUrteil(eintrag) {
@@ -108,7 +117,8 @@ export class SkatSpiel {
    * @param opts.liste  bisherige Punkteliste (Array), wird fortgeschrieben
    * @param opts.aufAenderung  (liste) => void – wenn sich die Liste ändert
    */
-  constructor(wurzel, { einstellungen = STANDARD, liste = [], aufAenderung = () => {} } = {}) {
+  constructor(wurzel, { einstellungen = STANDARD, liste = [], aufAenderung = () => {}, infoPlatz = null } = {}) {
+    this.infoPlatz = infoPlatz; // Ansage („Max spielt Herz“) steht in der Kopfzeile
     this.wurzel = wurzel;
     this.e = { ...STANDARD, ...einstellungen };
     this.liste = liste;
@@ -126,7 +136,7 @@ export class SkatSpiel {
   get voll() { return this.e.hilfe === "voll"; }
   get wenig() { return this.e.hilfe !== "keine"; }
 
-  stop() { this.lebt = false; if (this._ende) this._ende(null); }
+  stop() { this.lebt = false; popupZu(); document.querySelectorAll(".kartensicht, .stempel").forEach((x) => x.remove()); this.infoPlatz?.replaceChildren(); if (this._ende) this._ende(null); }
 
   /* ---------------------------------------------------------------- Aufbau */
   bauen() {
@@ -136,7 +146,7 @@ export class SkatSpiel {
       const info = h("span.ginfo");
       const kopf = gesicht(NAMEN[p], "neutral");
       const faecher = h("div.gfaecher", { "aria-hidden": "true" });
-      const el = h(`div.gegner${p === 2 ? ".rechts" : ""}`, {}, kopf, h("div.gtext", {}, h("div.gkopf", {}, name, rolle), info), faecher);
+      const el = h(`div.gegner${p === 2 ? ".rechts" : ""}`, {}, kopf, h("div.gtext", {}, h("div.gkopf", {}, name, rolle), info, faecher));
       return { el, rolle, info, kopf, faecher, laune: "neutral" };
     });
     this.statusEl = h("p.status", { "aria-live": "polite" });
@@ -147,11 +157,12 @@ export class SkatSpiel {
       return { el: h(`div.platz.p${p}`, {}, karte, name), karte, name };
     });
     this.mitteInfo = h("p.spielinfo");
+    this.infoPlatz?.replaceChildren(this.mitteInfo);
     this.stapelEl = h("div.skatstapel", { "aria-label": "Der Skat liegt verdeckt" }, karteElement(null), karteElement(null), h("span", { text: "Skat" }));
     this.stichEl = h("div.stich", {}, this.slots.map((s) => s.el));
     this.reizEl = h("div.reizleiste");
     this.hilfeEl = h("div.lernhilfe");
-    this.gespieltEl = h("div.gespielt");
+    this.waageEl = h("div.waage");
     this.offenEl = h("div.offen");
     this.handInfo = h("div.hand-info");
     this.handEl = h("div.hand", { role: "group", "aria-label": "Deine Karten" });
@@ -159,13 +170,21 @@ export class SkatSpiel {
     this.leisteEl = h("div.leiste");
     // Aufteilung ohne Überlagerung: oben Gegner + Ansage + Status (fest), in der Mitte ein Bereich, der bei Bedarf
     // in sich rollt (Stich, Fragen, Lernhilfe), unten Knopfleiste und Hand (fest). Nichts liegt übereinander.
-    this.mitte = h("div.mitte", {}, this.stapelEl, this.reizEl, this.stichEl, this.augenEl, this.offenEl, this.aktionenEl, this.hilfeEl, this.gespieltEl);
-    this.mehrEl = h("button.mehr", { type: "button", hidden: true, "aria-label": "Weiter nach unten", text: "▾ weiter unten steht noch mehr", onclick: () => this.mitte.scrollBy({ top: this.mitte.clientHeight * 0.8, behavior: "smooth" }) });
-    this.tisch = h("div.tisch", {}, h("div.gegnerreihe", {}, this.gegner.map((g) => g.el)), this.mitteInfo, this.statusEl,
+    this.mitte = h("div.mitte", {}, this.stapelEl, this.reizEl, this.waageEl, this.augenEl, this.stichEl, this.offenEl, this.aktionenEl, this.hilfeEl);
+    this.mehrEl = h("button.mehr", { type: "button", hidden: true, "aria-label": "Weiter nach unten", text: "Mehr anzeigen", onclick: () => this.mitte.scrollBy({ top: this.mitte.clientHeight * 0.8, behavior: "smooth" }) });
+    this.tisch = h(`div.tisch${this.voll ? ".mit-hilfe" : ""}`, {}, h("div.gegnerreihe", {}, this.gegner.map((g) => g.el)), this.infoPlatz ? null : this.mitteInfo, this.statusEl,
       h("div.mitte-rahmen", {}, this.mitte, this.mehrEl), this.leisteEl, (this.handBereich = h("div.hand-bereich", {}, this.handInfo, this.handEl)));
     this.wurzel.replaceChildren(this.tisch);
-    const pruef = () => { this.mehrEl.hidden = !(this.mitte.scrollHeight - this.mitte.scrollTop - this.mitte.clientHeight > 12); };
+    // Erst messen, wenn einfliegende Karten gelandet sind – sonst blitzt der Knopf ohne Grund auf
+    let wartet = 0;
+    const pruef = () => {
+      const mehr = this.mitte.scrollHeight - this.mitte.scrollTop - this.mitte.clientHeight > 12;
+      clearTimeout(wartet);
+      if (!mehr) { this.mehrEl.hidden = true; return; }
+      if (this.mehrEl.hidden) wartet = setTimeout(() => { this.mehrEl.hidden = !(this.mitte.isConnected && this.mitte.scrollHeight - this.mitte.scrollTop - this.mitte.clientHeight > 12); }, 600);
+    };
     this.mitte.addEventListener("scroll", pruef, { passive: true });
+    this.mitte.addEventListener("animationend", pruef);
     if (window.ResizeObserver) new ResizeObserver(pruef).observe(this.mitte);
     new MutationObserver(pruef).observe(this.mitte, { childList: true, subtree: true, characterData: true });
     this.phase("reizen");
@@ -175,6 +194,17 @@ export class SkatSpiel {
   phase(name) { this.tisch.dataset.phase = name; if (name !== "reizen") this.reizEl.replaceChildren(); this.stichEl.classList.remove("skat"); this.nachOben(); }
   nachOben() { this.mitte.scrollTop = 0; }
 
+  /** Stichkarten so groß wie möglich, aber so klein, dass der Tipp des Alten immer ganz zu sehen ist. */
+  passeAn() {
+    this.tisch.style.removeProperty("--skw"); this.tisch.classList.remove("eng");
+    if (this.tisch.dataset.phase !== "spiel" || !this.hilfeEl.childElementCount) return;
+    const zuViel = () => this.mitte.scrollHeight - this.mitte.clientHeight;
+    if (zuViel() <= 0) return;
+    const voll = this.slots[0].karte.offsetWidth;
+    const schrumpfe = () => { for (let b = voll, i = 0; i < 4 && zuViel() > 0 && b > 42; i++) { b = Math.max(42, b - Math.ceil(zuViel() / 1.5)); this.tisch.style.setProperty("--skw", `${b}px`); } };
+    schrumpfe();
+    if (zuViel() > 0) { this.tisch.classList.add("eng"); this.tisch.style.removeProperty("--skw"); schrumpfe(); } // sehr kleine Handys: Augen-Waage macht dem Tipp Platz
+  }
   status(text) { this.statusEl.textContent = text; }
   /** Gesichtsausdruck eines Gegners ändern. */
   laune(p, laune) {
@@ -186,14 +216,29 @@ export class SkatSpiel {
     const alle = reizwerte(), wert = this.sp.reizung.wert, i = Math.max(0, alle.indexOf(naechster ?? wert));
     const von = Math.max(0, Math.min(i - 2, alle.length - 7));
     this.reizEl.replaceChildren(...alle.slice(von, von + 7).map((w) => h(`span.rw${w <= wert ? ".gesagt" : ""}${w === naechster ? ".dran" : ""}${limit != null && w <= limit ? ".traegt" : ""}`, { text: String(w) })));
-    if (limit != null) this.reizEl.append(h("small", { text: limit ? `Grün unterstrichen: bis ${limit} trägt dein Blatt` : "Dein Blatt trägt keinen Reizwert" }));
+    if (limit != null) this.reizEl.append(h("small", { text: limit ? `Grüne Punkte: So weit trägt dein Blatt` : "Dein Blatt trägt keinen Reizwert" }));
   }
   sagt(p, text, opts) { if (p > 0) sprechblase(this.gegner[p - 1].el, text, opts); }
-  hilfe(inhalt) {
-    if (!inhalt) { this.hilfeEl.replaceChildren(); return; }
-    if (typeof inhalt === "string") this.hilfeEl.innerHTML = inhalt;
-    else this.hilfeEl.replaceChildren(inhalt);
-    this.nachOben();
+  /** Tipp vom Alten: poppt mit Sprechblase auf. ton: "tipp" | "gut" | "schlecht"; nichts = der Alte taucht ab. */
+  hilfe(inhalt, ton = "") {
+    popupZu();
+    if (!inhalt) { this.hilfeEl.replaceChildren(); this.passeAn(); return; }
+    const text = typeof inhalt === "string" ? h("div.sprech", { html: inhalt }) : h("div.sprech", {}, inhalt);
+    begriffeVerlinken(text);
+    if (ton) text.classList.add(ton);
+    const da = this.hilfeEl.querySelector(".alter");
+    if (da) { this.hilfeEl.lastChild.replaceWith(text); da.classList.remove("huepf"); void da.offsetWidth; da.classList.add("huepf"); }
+    else this.hilfeEl.replaceChildren(derAlte(), text);
+    this.passeAn();
+    // Ein angeforderter Tipp muss sofort zu sehen sein, auch wenn die Mitte auf kleinen Handys rollt
+    if (ton === "tipp" || ton === "schlecht") this.mitte.scrollTop = this.mitte.scrollHeight; else this.nachOben();
+  }
+  /** Tisch in die Farbe des Spiels fluten, dazu der Stempel mit der Ansage. */
+  flute(von) {
+    const spiel = this.sp.spiel;
+    tischfarbe(tischZu(spiel), von);
+    const name = spiel.art === "farbe" ? farbNameSkat(spiel.trumpf, BLATT) : { grand: "Grand", null: "Null", ramsch: "Ramsch" }[spiel.art];
+    stempel(`${name}${spiel.ouvert ? " ouvert" : spiel.hand ? " Hand" : ""}!`, spiel.art === "farbe" ? spiel.trumpf : null);
   }
 
   /** Auf eine Eingabe warten; aufbau(ende) hängt Handler an. Bei stop() → null. */
@@ -224,11 +269,22 @@ export class SkatSpiel {
     if (!sp?.spiel || !this.wenig) return "";
     if (sp.spiel.art === "ramsch") return `Deine Augen: ${sp.augen[0]} · Lena ${sp.augen[1]} · Max ${sp.augen[2]}`;
     if (sp.spiel.art === "null") return sp.alleinspieler === 0 ? "Null: Du darfst keinen Stich machen." : `${NAMEN[sp.alleinspieler]} darf keinen Stich machen.`;
-    const a = sp.alleinspieler;
+    return "";
+  }
+  /** Augen-Waage: links deine Seite, rechts die anderen, der Strich ist dein Ziel. */
+  zeichneWaage() {
+    const sp = this.sp, a = sp.alleinspieler;
+    if (!sp.spiel || !this.wenig || sp.spiel.art === "ramsch" || sp.spiel.art === "null") return this.waageEl.replaceChildren();
     const eigen = a === 0 ? sp.augen[0] : sp.augen[0] + sp.augen[a === 1 ? 2 : 1];
     const fremd = a === 0 ? sp.augen[1] + sp.augen[2] : sp.augen[a];
-    const ziel = a === 0 ? 61 : 60;
-    return `Deine Seite: ${eigen} von ${ziel} Augen · Gegenseite: ${fremd}`;
+    const ziel = a === 0 ? 61 : 60, wir = a === 0 ? "Du" : `Du + ${NAMEN[a === 1 ? 2 : 1]}`, die = a === 0 ? "Lena + Max" : NAMEN[a];
+    if (!this.waageEl.childElementCount) this.waageEl.append(h("span.wir"), h("span.wbahn", {}, h("i.wl"), h("i.wr"), h("em", {})), h("span.die"));
+    const [l, bahn, re] = this.waageEl.children;
+    l.replaceChildren(h("b", { text: String(eigen) }), wir); re.replaceChildren(h("b", { text: String(fremd) }), die);
+    bahn.children[0].style.width = `${(eigen / 120) * 100}%`; bahn.children[1].style.width = `${(fremd / 120) * 100}%`;
+    bahn.children[2].style.left = `${(ziel / 120) * 100}%`; 
+    this.waageEl.classList.toggle("geschafft", eigen >= ziel);
+    this.waageEl.setAttribute("aria-label", `${wir}: ${eigen} von ${ziel} Augen, ${die}: ${fremd}`);
   }
   zeichneSlots(karten = this.sp.stich.karten, spieler = this.sp.stich.spieler, neuId = null) {
     this.slots.forEach((s, p) => {
@@ -253,32 +309,36 @@ export class SkatSpiel {
       const n = sp.haende[p].length;
       if (g.faecher.childElementCount !== n) g.faecher.replaceChildren(...Array.from({ length: n }, (_, i) => { const r = h("i"); r.style.setProperty("--d", `${(i - (n - 1) / 2) * 7}deg`); return r; }));
     });
-    const teile = [];
-    if (sp.spiel) {
-      teile.push(sp.spiel.art === "ramsch" ? "Ramsch" : `${sp.alleinspieler === 0 ? "Du spielst" : `${NAMEN[sp.alleinspieler]} spielt`} ${spielName(sp.spiel, BLATT)}`);
-      if (sp.reizwert) teile.push(`gereizt bis ${sp.reizwert}`);
-      if (sp.kontra) teile.push(sp.re ? "Kontra und Re" : "Kontra");
-    } else if (sp.reizung.wert) teile.push(`gereizt bis ${sp.reizung.wert}`);
-    this.mitteInfo.textContent = teile.join(" · ");
-    this.mitteInfo.hidden = !teile.length;
+    const zusatz = [];
+    if (sp.reizwert) zusatz.push(`gereizt bis ${sp.reizwert}`); else if (!sp.spiel && sp.reizung.wert) zusatz.push(`steht bei ${sp.reizung.wert}`);
+    if (sp.kontra) zusatz.push(sp.re ? "Kontra und Re" : "Kontra");
+    const kopf = !sp.spiel ? "Reizen" : sp.spiel.art === "ramsch" ? "Ramsch" : `${sp.alleinspieler === 0 ? "Du spielst" : `${NAMEN[sp.alleinspieler]} spielt`} ${spielName(sp.spiel, BLATT).replace("-Spiel", "")}`;
+    this.mitteInfo.replaceChildren(...[sp.spiel?.art === "farbe" ? h(`span.trumpfmarke.${sp.spiel.trumpf}`, { html: farbForm(sp.spiel.trumpf) }) : null,
+      h("span.itext", {}, h("b", { text: kopf }), zusatz.length ? h("small", { text: zusatz.join(" · ") }) : null)].filter(Boolean));
+    this.zeichneWaage();
     this.augenEl.textContent = this.augenText();
     this.zeichneSlots(undefined, undefined, neuId);
-    // Gespielte Karten (nur volle Hilfe)
-    if (this.voll && sp.stiche.length && sp.spiel) {
-      const alle = sp.stiche.flatMap((s) => s.karten);
-      const zeilen = [];
-      const buben = alle.filter(istBube);
-      if (sp.spiel.art !== "null" && buben.length) zeilen.push(h("span.gzeile", {}, h("b", { text: "Buben:" }), buben.map((b) => farbNameSkat(b.farbe, BLATT)).join(", ")));
-      for (const f of FARBEN_UI) {
-        const ks = alle.filter((x) => x.farbe === f.id && (sp.spiel.art === "null" || !istBube(x))).sort((a, b) => kartenStaerke(b, sp.spiel) - kartenStaerke(a, sp.spiel));
-        if (ks.length) zeilen.push(h(`span.gzeile.${f.css}`, {}, farbSymbol(f), h("b", { text: `${f.name}:` }), ks.map((x) => x.wert).join(" ")));
-      }
-      this.gespieltEl.replaceChildren(h("b", { text: "Schon gespielt:" }), ...zeilen);
-    } else this.gespieltEl.replaceChildren();
     if (sp.spiel?.ouvert && sp.alleinspieler > 0) {
       this.offenEl.replaceChildren(h("span", { text: `Offene Karten von ${NAMEN[sp.alleinspieler]}:` }),
         h("div.kartenreihe", {}, sortiereSkatHand(sp.haende[sp.alleinspieler], sp.spiel).map((x) => karteElement(x))));
     } else this.offenEl.replaceChildren();
+  }
+
+  /** Kartengedächtnis: alle 32 Karten, gespielte sind ausgegraut, deine umrandet. */
+  zeigeGespielt() {
+    const sp = this.sp, weg = new Set([...sp.stiche.flatMap((s) => s.karten), ...sp.stich.karten].map((k) => k.id)), mein = new Set(sp.haende[0].map((k) => k.id));
+    const ohneBuben = sp.spiel.art !== "null", alle = neuesDeck(BLATT);
+    const reihe = (ks, f) => h("div.kreihe", {}, f ? h(`span.kf.${f.css}`, { html: farbForm(f.id) }) : h("span.kf", { text: "B" }), ks.sort((a, b) => kartenStaerke(b, sp.spiel) - kartenStaerke(a, sp.spiel)).map((k) => {
+      const el = h(`span.kwert.${k.farbe}${weg.has(k.id) ? ".weg" : ""}${mein.has(k.id) ? ".mein" : ""}`, { "aria-label": `${kartenName(k)}${weg.has(k.id) ? ", gespielt" : mein.has(k.id) ? ", auf deiner Hand" : ""}` }, k.wert);
+      if (!f) el.append(farbSymbol(FARBEN_UI[k.farbIndex]));
+      return el;
+    }));
+    const zu = () => hinter.remove();
+    const hinter = h("div.dialog-hintergrund.kartensicht", { onclick: (e) => { if (e.target === hinter) zu(); } }, h("div.dialog", { role: "dialog", "aria-modal": "true", "aria-label": "Was ist noch im Spiel?" },
+      h("h2", { text: "Was ist noch im Spiel?" }), h("div.kgitter", {}, ohneBuben ? reihe(alle.filter(istBube)) : null, FARBEN_UI.map((f) => reihe(alle.filter((k) => k.farbe === f.id && !(ohneBuben && istBube(k))), f))),
+      h("p.klegende", {}, h("span.kwert.muster", { text: "A" }), " noch draußen ", h("span.kwert.mein.muster", { text: "A" }), " bei dir ", h("span.kwert.weg.muster", { text: "A" }), " gespielt"),
+      h("button.knopf.primaer.breit", { type: "button", text: "Weiterspielen", onclick: zu })));
+    document.body.append(hinter);
   }
 
   handAnzeige() { return sortiereSkatHand(this.sp.haende[0], this.sp.spiel); }
@@ -307,12 +367,12 @@ export class SkatSpiel {
   /** Fragen und Tafeln im mittleren Bereich. */
   aktionen(...knoepfe) { this.aktionenEl.replaceChildren(...knoepfe.filter(Boolean)); this.nachOben(); }
   /** Feste Knopfleiste direkt über der Hand (immer mit dem Daumen erreichbar). */
-  leiste(...knoepfe) { this.leisteEl.replaceChildren(...knoepfe.filter(Boolean)); }
+  leiste(...knoepfe) { this.leisteEl.replaceChildren(...knoepfe.filter(Boolean)); if (knoepfe.length) this.passeAn(); }
 
   /** Frage mit Antwortknöpfen. optionen: [{id, text, primaer, klasse, voll}] */
   frage(text, optionen, { hilfe = null, spalten = 2 } = {}) {
     return this.warte((ende) => {
-      const raster = h(`div.wahlraster${spalten === 3 ? ".drei" : ""}`, {}, optionen.map((o) => h(`button.knopf${o.primaer ? ".primaer" : ""}${o.voll ? ".voll" : ""}${o.klasse ? "." + o.klasse : ""}`, { type: "button", text: o.text, onclick: debounced(() => ende(o.id)) })));
+      const raster = h(`div.wahlraster${spalten === 3 ? ".drei" : ""}`, {}, optionen.map((o) => h(`button.knopf${o.primaer ? ".primaer" : ""}${o.kinder ? ".spielkachel" : ""}${o.voll ? ".voll" : ""}${o.klasse ? "." + o.klasse : ""}`, { type: "button", text: o.kinder ? null : o.text, "aria-label": o.kinder ? o.text : null, onclick: debounced((e) => { this.letzterTipp = mitteVon(e.currentTarget ?? raster); ende(o.id); }) }, o.kinder)));
       this.aktionen(h("p.frage", { text }), raster);
       if (hilfe) this.hilfe(hilfe);
     }, () => { this.aktionen(); });
@@ -322,7 +382,7 @@ export class SkatSpiel {
   async reizen() {
     const sp = this.sp;
     this.limits = [];
-    let blatt = null;
+    let blatt = null, erste = true;
     const antwort = (f, ja) => { merkeGebot(sp, f, ja); reizAntwort(sp.reizung, ja); };
     while (reizFrage(sp.reizung)) {
       const f = reizFrage(sp.reizung);
@@ -335,9 +395,10 @@ export class SkatSpiel {
           blatt ??= await denke("blatt", { sp, i: 0 });
           if (!this.lebt) return false;
           const lim = blatt.limit, kand = blatt.chancen[0];
-          const rollen = `Du bist <b>${this.rolle(0)}</b>. ${f.art === "hoeren" ? `${NAMEN[sp.reizung.sager]} sagt dir einen Wert; mit „Ja“ hältst du, mit „Passe“ steigst du aus.` : f.art === "sagen" ? `Du sagst ${NAMEN[sp.reizung.hoerer]} Werte an – oder passt.` : "Beide haben gepasst. Du darfst mit 18 selbst spielen."}`;
-          const urteil = lim ? `Dein Blatt trägt bis etwa <b>${lim}</b>. Beste Aussicht: ${spielName(kand.spiel, BLATT)}, gewinnt mit Skataufnahme in etwa ${prozent(kand.p)} der Fälle.` : `Dein Blatt ist eher schwach (beste Aussicht: ${spielName(kand.spiel, BLATT)} mit ${prozent(kand.p)}). <b>Passen</b> ist richtig – ein verlorenes Spiel kostet doppelt.`;
-          hilfe = `${rollen}<br>${urteil}`;
+          const rollen = `Du bist <b>${this.rolle(0)}</b>. ${f.art === "hoeren" ? `Mit „Ja“ hältst du, mit „Passe“ steigst du aus.` : f.art === "sagen" ? `Du sagst ${NAMEN[sp.reizung.hoerer]} Werte an – oder passt.` : "Beide haben gepasst. Du darfst mit 18 selbst spielen."}`;
+          const urteil = lim ? `Dein Blatt trägt bis etwa <b>${lim}</b>. Am besten: ${spielName(kand.spiel, BLATT).replace("-Spiel", "")} mit rund ${prozent(kand.p)} Siegchance.` : `Dein Blatt ist zu schwach: höchstens ${prozent(kand.p)} Siegchance mit ${spielName(kand.spiel, BLATT).replace("-Spiel", "")}. <b>Passen</b> ist richtig, denn verloren zählt doppelt.`;
+          hilfe = erste && innerHeight >= 620 ? `${rollen} ${urteil}` : urteil; // Rolle nur bei der ersten Frage erklären
+          erste = false;
         } else if (this.wenig) {
           hilfe = `Du bist <b>${this.rolle(0)}</b>.`;
         }
@@ -438,28 +499,29 @@ export class SkatSpiel {
     this.zeigeHand(sortiereSkatHand(sp.haende[0], null));
 
     while (this.lebt) {
-      // Lernhilfe: Tabelle aller Spielarten
-      let hilfe = null;
+      // Jede Spielart als Kachel mit Wert, Spitzen und Siegchance
+      let hilfe = null, daten = null;
       if (this.wenig) {
-        const tab = h("table", {}, h("tr", {}, h("th", { text: "Spiel" }), h("th", { text: "Spitzen" }), h("th.zahl", { text: "Wert" }), h("th.zahl", { text: "Chance" })));
         const p = await denke("chancen", { hand: sp.haende[0], skatAugen: hand ? 8 : augenSumme(sp.skat), vorhand: sp.vorhand === 0, spiele: SPIELE });
         if (!this.lebt) return false;
-        const zeilen = SPIELE.map((c, i) => ({ s: neuesSpielObjekt(c.art, { ...c, hand }), p: p[i] })).sort((x, y) => y.p - x.p);
-        for (const { s, p } of zeilen) {
-          const spz = spitzen(kartenMitSkat, s);
+        daten = new Map(SPIELE.map((c, i) => {
+          const s = neuesSpielObjekt(c.art, { ...c, hand });
+          const spz = spitzen(hand ? sp.haende[0] : kartenMitSkat, s); // Beim Handspiel bleibt der Skat geheim
           const w = s.art === "null" ? nullWert(s) : spielwert(s, { spitzenAnzahl: spz.anzahl }).wert;
           const max = s.art === "null" ? w : spielwert(s, { spitzenAnzahl: spz.anzahl, schneider: true }).wert;
-          const klasse = w >= wert ? "reicht" : max >= wert ? "knapp" : "nein";
-          // Beim Handspiel bleibt der Skat geheim: Spitzen und Wert ohne ihn zeigen
-          const spzZeigen = hand ? spitzen(sp.haende[0], s) : spz;
-          const wZeigen = hand && s.art !== "null" ? spielwert(s, { spitzenAnzahl: spzZeigen.anzahl }).wert : w;
-          tab.append(h(`tr.${hand ? (wZeigen >= wert ? "reicht" : "nein") : klasse}`, {}, h("td", { text: spielName(s, BLATT).replace("-Spiel", "") }), h("td", { text: s.art === "null" ? "–" : `${spzZeigen.mit ? "mit" : "ohne"} ${spzZeigen.anzahl}` }), h("td.zahl", { text: String(wZeigen) }),
-            h("td.zahl", { text: hand ? prozent(p) : w >= wert ? prozent(p) : max >= wert ? "nur m. Schneider" : "überreizt" })));
-        }
-        hilfe = h("div", {}, h("div", { html: `Gereizt: <b>${wert}</b>. Dein Spiel muss mindestens so viel wert sein.${hand ? " Der Skat kann die Spitzen noch ändern." : ""}` }), tab);
+          return [c.art === "farbe" ? c.trumpf : c.art, { w, p: p[i], spz: s.art === "null" ? "ohne Trumpf" : `${spz.mit ? "mit" : "ohne"} ${spz.anzahl}`, lage: w >= wert ? "reicht" : max >= wert && !hand ? "knapp" : "nein" }];
+        }));
+        const bestes = Math.max(...[...daten.values()].filter((d) => d.lage === "reicht").map((d) => d.p));
+        for (const d of daten.values()) d.best = d.lage === "reicht" && d.p === bestes;
+        if (this.voll) hilfe = `Dein Spiel muss mindestens <b>${wert}</b> wert sein. Die Prozentzahl ist deine Siegchance.${hand ? " Der Skat kann den Wert noch ändern." : ""}`;
       }
-      const farben = FARBEN_UI.map((f) => ({ id: f.id, text: `${f.symbol} ${f.name}` }));
-      const art = await this.frage("Welches Spiel sagst du an?", [...farben, { id: "grand", text: "Grand" }, { id: "null", text: "Null" }], { hilfe, spalten: 3 });
+      const kachel = (id, name) => {
+        const d = daten?.get(id);
+        const kinder = [["grand", "null"].includes(id) ? h("span.szeichen", { text: id === "grand" ? "G" : "0" }) : h("span.szeichen", { html: farbForm(id) }), h("b", { text: name })];
+        if (d) kinder.push(h("span.schance", { text: d.lage === "reicht" ? prozent(d.p) : d.lage === "knapp" ? "nur m. Schneider" : "überreizt" }), h("small", { text: `${d.spz} · ${d.w}` }));
+        return { id, text: name, kinder, klasse: `t-${id}${d ? `.${d.lage}${d.best ? ".best" : ""}` : ""}` };
+      };
+      const art = await this.frage("Was spielst du?", [...FARBEN_UI.map((f) => kachel(f.id, f.name)), kachel("grand", "Grand"), kachel("null", "Null")], { hilfe, spalten: 3 });
       this.hilfe();
       if (!art) return false;
       let spiel = art === "grand" || art === "null" ? neuesSpielObjekt(art, { hand }) : neuesSpielObjekt("farbe", { trumpf: art, hand });
@@ -483,7 +545,10 @@ export class SkatSpiel {
         if (w === "anders") continue;
       }
       sageAn(sp, 0, wert, spiel);
-      return true;
+      this.phase("spiel"); this.zeichne(); this.zeigeHand(this.handAnzeige());
+      this.status("");
+      this.flute(this.letzterTipp);
+      return this.pause(1300);
     }
     return false;
   }
@@ -501,7 +566,7 @@ export class SkatSpiel {
         sp.kontra = x === "kontra";
       } else if (await denke("kontra", { sp, i: p, stufe: this.e.staerke })) {
         sp.kontra = true;
-        this.status(`${NAMEN[p]}: „Kontra!“`);
+        stempel("Kontra!"); this.status(`${NAMEN[p]}: „Kontra!“`);
         if (!(await this.pause(1200))) return false;
       }
     }
@@ -538,7 +603,9 @@ export class SkatSpiel {
         else this.status(this.wenig ? `Du bist dran. Gefordert: ${gefText}.` : "Du bist dran.");
       }
       if (this.voll && !tippId) {
-        if (!sp.stich.karten.length) this.hilfe(sp.alleinspieler === 0
+        if (!sp.stich.karten.length) this.hilfe(sp.spiel.art === "ramsch" ? "Hier spielt jeder für sich, und wer die meisten Augen hat, verliert. Spiel <b>niedrige</b> Karten und vermeide Stiche."
+          : sp.alleinspieler === 0 && sp.spiel.art === "null" ? "Du darfst keinen Stich machen: Spiel deine <b>niedrigste</b> Karte aus einer sicheren Farbe."
+          : sp.alleinspieler === 0
           ? "Du spielst aus. Faustregel als Alleinspieler: erst <b>Trumpf ziehen</b>, dann <b>Asse abholen</b>."
           : sp.spiel.art === "null" ? "Spiel Farben an, in denen der Alleinspieler hohe Karten haben könnte – er muss drunterbleiben." : `Du spielst aus. Dein Partner ist <b>${NAMEN[sp.alleinspieler === 1 ? 2 : 1]}</b>. ${sp.alleinspieler === 1 ? "Der Alleinspieler sitzt direkt nach dir: spiele eine <b>lange</b> Farbe." : "Der Alleinspieler sitzt hinter deinem Partner: spiele eine <b>kurze</b> Farbe."}`);
         else {
@@ -546,14 +613,15 @@ export class SkatSpiel {
           const bestSp = sp.stich.spieler[si];
           const vorn = `${NAMEN[bestSp]} liegt vorn mit ${kartenName(sp.stich.karten[si])}`;
           const hat = legal.length < hand.length || hand.some((k) => bedienFarbe(k, sp.spiel) === gef);
-          const text = hat ? `<b>${gefText}</b> ist gefordert – du hast ${gefText}, also musst du bedienen.` : `<b>${gefText}</b> ist gefordert, du hast kein ${gefText} mehr: Du darfst <b>stechen</b> oder eine beliebige Karte <b>abwerfen</b>.`;
-          const partner = bestSp !== 0 && istPartei(sp, 0, bestSp) ? " Das ist dein Partner – wenn du nicht höher musst, <b>schmiere</b> ihm Augen." : "";
+          const text = hat ? `Du hast ${gefText}, also musst du <b>bedienen</b>.` : `Du hast ${gef === "trumpf" ? "keinen Trumpf" : `kein ${gefText}`} mehr: ${sp.spiel.art === "null" || gef === "trumpf" ? "Du darfst jede Karte" : "<b>stechen</b> oder"} <b>abwerfen</b>.`;
+          const partner = bestSp !== 0 && istPartei(sp, 0, bestSp) ? (sp.spiel.art !== "null" && sp.stich.karten.length === 2 ? " Das ist dein Partner, <b>Schmieren</b> lohnt sich meist." : " Das ist dein Partner.") : "";
           this.hilfe(`${vorn}. ${text}${partner}`);
         }
       }
       const knoepfe = [];
-      if (this.voll) knoepfe.push(h("button.knopf", { type: "button", text: "Tipp", onclick: debounced(() => this._ende?.({ typ: "tipp" })) }));
-      if (this.voll && this.undo) knoepfe.push(h("button.knopf.leise", { type: "button", text: "Zug zurück", onclick: debounced(() => this._ende?.({ typ: "zurueck" })) }));
+      if (this.voll) knoepfe.push(h("button.knopf", { type: "button", "aria-label": "Tipp", onclick: debounced(() => this._ende?.({ typ: "tipp" })) }, symbol("tipp"), "Tipp"));
+      if (this.voll && this.undo) knoepfe.push(h("button.knopf.rund", { type: "button", "aria-label": "Letzten Zug zurücknehmen", title: "Zug zurück", onclick: debounced(() => this._ende?.({ typ: "zurueck" })) }, symbol("zurueck")));
+      if (this.voll && sp.stiche.length) knoepfe.push(h("button.knopf.rund", { type: "button", "aria-label": "Welche Karten sind noch im Spiel?", title: "Gespielte Karten", onclick: () => this.zeigeGespielt() }, symbol("karten")));
       let ausspielen = null;
       if (!this.e.direkt) {
         ausspielen = h("button.knopf.primaer", { type: "button", text: gewaehlt ? "Karte spielen" : "Karte antippen", disabled: !gewaehlt, onclick: debounced(() => { if (gewaehlt) this._ende?.({ typ: "spielen", karte: gewaehlt }); }) });
@@ -568,8 +636,10 @@ export class SkatSpiel {
           },
         });
         this.leiste(ausspielen, ...knoepfe);
-        if (!this.e.direkt) this.handInfo.textContent = gewaehlt ? `${kartenName(gewaehlt)} gewählt – noch einmal antippen spielt sie.` : (this.wenig ? "Grün = erlaubt · 1× antippen wählt, 2× spielt" : "1× antippen wählt, 2× spielt");
-        else this.handInfo.textContent = this.wenig ? "Grün = erlaubt · antippen spielt sofort" : "";
+        if (sp.stiche.length && !gewaehlt) this.handInfo.textContent = ""; // Bedienhinweis nur im ersten Stich
+        else if (!this.e.direkt) this.handInfo.textContent = gewaehlt ? `${kartenName(gewaehlt)} gewählt – noch einmal antippen spielt sie.` : (this.wenig ? "Helle Karten sind erlaubt. Zweimal antippen spielt." : "Zweimal antippen spielt.");
+        else this.handInfo.textContent = this.wenig ? "Helle Karten sind erlaubt." : "";
+        this.passeAn();
       }, () => { this.leiste(); });
       if (!wahl) return false;
       if (wahl.typ === "waehlen") { gewaehlt = wahl.karte; continue; }
@@ -582,8 +652,8 @@ export class SkatSpiel {
         tippId = t.id;
         this.status(`Tipp: ${kartenName(t)}`);
         const box = h("div", {}, h("div", { html: `<b>${kartenName(t)}.</b> ${tippGrund(sp, t)}` }));
-        if (r.zuege?.length > 1) box.append(this.chancenListe(r.zuege.slice(0, 4)));
-        this.hilfe(box);
+        if (r.zuege?.length > 1) box.append(this.chancenListe(r.zuege.slice(0, 3)));
+        this.hilfe(box, "tipp");
         continue;
       }
       if (wahl.typ === "zurueck") {
@@ -597,7 +667,7 @@ export class SkatSpiel {
         const k = wahl.karte;
         const grund = gef === "trumpf" ? `Trumpf ist gefordert und du hast noch Trumpf${sp.spiel.art !== "null" ? " (Buben zählen als Trumpf)" : ""} – den musst du zugeben.` : `${gefText} ist gefordert und du hast noch ${gefText} – die musst du bedienen${sp.spiel.art !== "null" && istBube(k) ? ". Der Bube ist Trumpf, keine Farbkarte" : ""}.`;
         this.status(`${kartenName(k)} geht nicht.`);
-        this.hilfe(`<b>${kartenName(k)} darfst du nicht legen.</b> ${grund}`);
+        this.hilfe(`<b>${kartenName(k)} darfst du nicht legen.</b> ${grund}`, "schlecht");
         gewaehlt = null;
         if (!(await this.pause(300))) return false;
         continue;
@@ -634,17 +704,19 @@ export class SkatSpiel {
     this.zeichne();
     this.zeichneSlots(st.karten, st.spieler, karte.id);
     this.slots.forEach((s, q) => s.el.classList.toggle("sieger", q === st.sieger));
+    this.stichEl.dataset.sieger = st.sieger;
     const au = augenSumme(st.karten);
     this.status(st.sieger === 0 ? `Du bekommst den Stich (${au} Augen).` : `${NAMEN[st.sieger]} bekommt den Stich (${au} Augen).`);
     const meineSeite = istPartei(sp, 0, st.sieger);
+    if (this.wenig && sp.spiel.art !== "null") this.slots[st.sieger].el.append(h(`span.plus${meineSeite && sp.spiel.art !== "ramsch" ? ".gut" : ""}`, { "aria-hidden": "true", text: `+${au}` }));
     klang.stich(meineSeite);
     if (st.sieger > 0) { this.sagt(st.sieger, spruch(au >= 10 ? "stichGewonnen" : "ja")); this.laune(st.sieger, "froh"); }
     [1, 2].forEach((q) => { if (q !== st.sieger && !istPartei(sp, q, st.sieger)) { this.laune(q, au >= 10 ? "sauer" : "neutral"); if (au >= 14 && Math.random() < 0.5) this.sagt(q, spruch("stichVerloren")); } });
-    if (this.voll) this.hilfe(stichErklaerung(st, sp.spiel));
+    if (this.voll) this.hilfe(stichErklaerung(st, sp.spiel), meineSeite ? "gut" : "");
     const ok = await this.pause(this.voll ? 2000 : 1300);
     this.slots.forEach((s) => s.karte.querySelectorAll(".karte").forEach((k) => k.classList.add("einsammeln")));
     await this.pause(420);
-    this.slots.forEach((s) => s.el.classList.remove("sieger"));
+    this.slots.forEach((s) => { s.el.classList.remove("sieger"); s.el.querySelector(".plus")?.remove(); });
     [1, 2].forEach((q) => this.laune(q, "neutral"));
     this.hilfe();
     return ok;
@@ -664,6 +736,7 @@ export class SkatSpiel {
       this.protokoll = gesichert.protokoll ?? [];
       this.undo = null;
       this.phase("spiel");
+      tischfarbe(tischZu(this.sp.spiel));
       this.handInfo.textContent = "";
       this.hilfe();
       [1, 2].forEach((q) => this.laune(q, "neutral"));
@@ -690,6 +763,7 @@ export class SkatSpiel {
     if (!gesichert) this.sichere("reizen");
     this.undo = null;
     this.phase("reizen");
+    tischfarbe("neutral", { x: innerWidth / 2, y: innerHeight });
     this.handInfo.textContent = "";
     this.hilfe();
     [1, 2].forEach((q) => this.laune(q, "neutral"));
@@ -713,6 +787,7 @@ export class SkatSpiel {
       if (this.voll) this.hilfe("<b>Ramsch</b> (Hausregel): Jeder spielt für sich, nur die Buben sind Trumpf. Wer am Ende die meisten Augen hat, bekommt sie als Minuspunkte. Der Skat geht an den Gewinner des letzten Stichs.");
       if (!(await this.pause(2200))) return null;
       starteRamsch(sp);
+      this.flute({ x: innerWidth / 2, y: innerHeight / 2 });
     } else {
       const a = rz.alleinspieler;
       if (a === 0) {
@@ -732,6 +807,7 @@ export class SkatSpiel {
         const kurz = sp.spiel.art === "grand" ? "Grand" : sp.spiel.art === "null" ? "Null" : farbNameSkat(sp.spiel.trumpf, BLATT);
         this.sagt(a, `${kurz}${sp.spiel.ouvert ? " ouvert" : sp.spiel.hand ? " Hand" : ""}!`, { klasse: "laut", ms: 2600 });
         this.laune(a, "stolz");
+        this.flute(mitteVon(this.gegner[a - 1].kopf));
         if (this.voll) {
           const partner = NAMEN[a === 1 ? 2 : 1];
           const trumpf = sp.spiel.art === "null" ? "Es gibt <b>keinen Trumpf</b>; Reihenfolge A K D B 10 9 8 7. Ihr müsst versuchen, ihm einen Stich aufzuzwingen." : sp.spiel.art === "grand" ? "Trumpf sind <b>nur die vier Buben</b>." : `Trumpf sind die <b>Buben und alle ${farbNameSkat(sp.spiel.trumpf, BLATT)}-Karten</b>.`;
@@ -795,7 +871,7 @@ export class SkatSpiel {
       const marken = [];
       if (e.ueberreizt) marken.push("Überreizt!");
       if (sp.spiel.art !== "null") { if (e.schwarz) marken.push("Schwarz"); else if (e.schneider) marken.push("Schneider"); }
-      box.append(h(`p.ergebnis.${e.gewonnen ? "gewonnen" : "verloren"}`, { text: `${e.listenwert > 0 ? "+" : ""}${e.listenwert} Punkte für ${wer === "Du" ? "dich" : wer}${marken.length ? " · " + marken.join(" · ") : ""}` }));
+      box.append(h(`p.ergebnis.${e.gewonnen ? "gewonnen" : "verloren"}`, {}, h("b", { text: `${e.listenwert > 0 ? "+" : "−"}${Math.abs(e.listenwert)}` }), h("span", {}, `Punkte für ${wer === "Du" ? "dich" : wer}`, marken.map((m) => h("em", { text: m })))));
       if (sp.spiel.art !== "null") box.append(h("p.hinweis", { text: `Augen: ${wer} ${e.augenAllein} (davon ${augenSumme(sp.skat)} aus dem Skat: ${sp.skat.map(kartenName).join(", ")}) – Gegenspieler ${120 - e.augenAllein}.` }));
       // Rechnung
       const r = h("div.rechnung");
@@ -819,7 +895,7 @@ export class SkatSpiel {
         } else if (sp.spiel.schneiderAngesagt) {
           warum = `${W} ${hattest} ${e.augenAllein} Augen. <b>Aber ${du} ${hast} Schneider angesagt</b> – dafür braucht man mindestens <b>90 Augen</b>. Eine Ansage, die nicht klappt, verliert das Spiel.`;
         }
-        if (warum) box.append(h("div.lernhilfe.warum", { html: `<b>Warum verloren?</b><br>${warum}` }));
+        if (warum) box.append(h("div.zettel.warum", { html: `<b>Warum verloren?</b><br>${warum}` }));
       }
       if (this.wenig) {
         let lehre = "";
@@ -833,7 +909,7 @@ export class SkatSpiel {
         } else {
           lehre = e.gewonnen ? `${NAMEN[a]} hat gewonnen. Als Gegenspieler zählen eure Augen zusammen – ihr habt ${120 - e.augenAllein} geholt, 60 wären nötig gewesen.` : `Gut verteidigt! Zusammen mit ${NAMEN[a === 1 ? 2 : 1]} hast du ${120 - e.augenAllein} Augen geholt.`;
         }
-        box.append(h("div.lernhilfe", { html: lehre }));
+        box.append(h("div.zettel", { html: lehre }));
       }
       eintrag = { spiel: `${spielName(sp.spiel, BLATT)}${sp.kontra ? (sp.re ? ", Kontra, Re" : ", Kontra") : ""}${e.ueberreizt ? " (überreizt)" : ""}`, alleinspieler: a, punkte: e.punkte, gewonnen: e.gewonnen, reizwert: sp.reizwert };
     }
@@ -893,7 +969,7 @@ export class SkatSpiel {
       if (freude) { klang.sieg(); konfetti(); } else klang.niederlage();
       const erg = gibXp(xp, "Spiel");
       neu.push(...this.neueAbzeichen); this.neueAbzeichen = [];
-      if (erg.aufgestiegen) { klang.abzeichen(); box.append(h("div.gewinn.aufstieg", {}, medaille("★"), h("div", {}, h("b", { text: `Neuer Rang: ${erg.aufgestiegen.name}` }), h("span", { text: erg.aufgestiegen.text })))); }
+      if (erg.aufgestiegen) { klang.abzeichen(); box.append(h("div.gewinn.aufstieg", {}, medaille("↑"), h("div", {}, h("b", { text: `Neuer Rang: ${erg.aufgestiegen.name}` }), h("span", { text: erg.aufgestiegen.text })))); }
       for (const x of neu) box.append(h("div.gewinn", {}, medaille(x.icon), h("div", {}, h("b", { text: `Abzeichen: ${x.name}` }), h("span", { text: x.text }))));
       if (neu.length && !erg.aufgestiegen) klang.abzeichen();
       box.append(h("p.hinweis", { text: `+${xp + neu.length * 50} Erfahrung` }));
@@ -946,7 +1022,7 @@ export class SkatSpiel {
         const u = zugUrteil(this.protokoll[nr - 1]);
         if (u) {
           const text = u.note === "stark" ? "Starker Zug." : u.mein.karte.id === u.best.karte.id ? "Beste Karte." : `${u.note === "ok" ? "Ordentlich, besser war" : "Hier war besser:"} ${kartenName(u.best.karte)}.`;
-          box.append(h(`div.lernhilfe.urteil.${u.note}`, {}, h("b", { text: `Dein Zug: ${kartenName(u.mein.karte)}. ` }), text, this.chancenListe([...new Set([u.best, u.mein, ...this.protokoll[nr - 1].zuege])].slice(0, 4).sort((x, y) => y.sieg - x.sieg), u.mein.karte.id),
+          box.append(h(`div.zettel.urteil.${u.note}`, {}, h("b", { text: `Dein Zug: ${kartenName(u.mein.karte)}. ` }), text, this.chancenListe([...new Set([u.best, u.mein, ...this.protokoll[nr - 1].zuege])].slice(0, 4).sort((x, y) => y.sieg - x.sieg), u.mein.karte.id),
             h("small", { text: "Siegchance deiner Seite, gerechnet nur mit dem, was du in diesem Moment wissen konntest." })));
         } else if (this.protokoll[nr - 1]) box.append(h("p.hinweis", { text: this.protokoll[nr - 1].zuege ? "Hier war deine Kartenwahl fast ohne Einfluss auf Sieg oder Niederlage." : "Hier hattest du keine Wahl." }));
         const rest = (p) => [...sp.haende[p], ...sp.stiche.slice(vorher.length).flatMap((s) => s.karten.filter((_, j) => s.spieler[j] === p))];

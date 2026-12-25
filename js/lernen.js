@@ -2,6 +2,7 @@
 import { h } from "./ui.js";
 import { neuesDeck, karteElement, kartenName } from "./deck.js";
 import { augen, augenSumme, stichSieger, neuesSpielObjekt, legaleKarten, spitzen, spielwert, reizwerte, sortiereSkatHand, istTrumpf, farbNameSkat } from "./skatregeln.js";
+import { GLOSSAR } from "./glossar.js";
 
 const DECK = neuesDeck("franzoesisch").sort((a, b) => (a.id < b.id ? -1 : 1));
 const K = (id) => DECK.find((k) => k.id === id);
@@ -264,36 +265,7 @@ export const KAPITEL = [
   {
     id: "woerter", titel: "Skat-Wörterbuch", kurz: "Vom „Alten“ bis zum „Schneider“.",
     abschnitte: [
-      { bauen: () => h("dl.glossar", {}, ...[
-        ["Alleinspieler", "Wer das Reizen gewonnen hat und gegen die beiden anderen spielt."],
-        ["Der Alte", "Der Kreuz-Bube – höchste Karte im Farbspiel und Grand."],
-        ["Augen", "Punktwerte der Karten (A 11, 10 10, K 4, D 3, B 2). 120 im Spiel."],
-        ["Bedienen", "Die angespielte Farbe (oder Trumpf) zugeben – Pflicht, wenn man sie hat."],
-        ["Blank", "Nur eine Karte einer Farbe (z. B. „blanke Zehn“)."],
-        ["Drücken", "Zwei Karten nach dem Skataufnehmen weglegen. Sie zählen am Ende für den Alleinspieler."],
-        ["Durchmarsch", "Im Ramsch alle Stiche machen – dann gewinnt man ausnahmsweise."],
-        ["Fehlfarbe", "Eine Farbe, von der ein Spieler keine Karte mehr hat."],
-        ["Grand", "Spiel, in dem nur die vier Buben Trumpf sind. Grundwert 24."],
-        ["Grundwert", "Karo 9, Herz 10, Pik 11, Kreuz 12, Grand 24."],
-        ["Hand", "Spielen, ohne den Skat aufzunehmen. Eine Stufe mehr."],
-        ["Hinterhand", "Dritter Spieler im Stich; beim Reizen reizt sie zuletzt. Bei drei Spielern ist das der Geber."],
-        ["Kontra / Re", "Gegner verdoppeln das Spiel (Kontra), Alleinspieler verdoppelt nochmal (Re). Nicht in der offiziellen Skatordnung, aber verbreitet."],
-        ["Mittelhand", "Zweiter Spieler im Stich; beginnt das Reizen gegen die Vorhand."],
-        ["Null", "Spiel ohne Trumpf, bei dem der Alleinspieler keinen Stich machen darf."],
-        ["Ouvert", "Offen: Der Alleinspieler legt seine Karten auf den Tisch."],
-        ["Passe / Weg", "Ich reize nicht (weiter)."],
-        ["Ramsch", "Wenn alle passen: Jeder spielt für sich, wer die meisten Augen bekommt, verliert. Hausregel."],
-        ["Reizen", "Versteigerung vor dem Spiel – wer den höchsten Wert nennt, spielt allein."],
-        ["Schmieren", "Dem Partner, der den Stich macht, eine Karte mit vielen Augen zugeben."],
-        ["Schneider", "Eine Partei hat 30 Augen oder weniger. Bringt eine Stufe mehr."],
-        ["Schwarz", "Eine Partei hat keinen einzigen Stich. Bringt eine weitere Stufe."],
-        ["Skat", "Die zwei verdeckten Karten in der Mitte."],
-        ["Spitzen", "Die lückenlos vorhandenen (mit) oder fehlenden (ohne) obersten Trümpfe."],
-        ["Stechen", "Mit Trumpf einen Stich gewinnen, wenn man die Farbe nicht bedienen kann."],
-        ["Stich", "Drei Karten – je eine pro Spieler. Die höchste gewinnt."],
-        ["Überreizt", "Mehr gereizt, als das Spiel wert ist. Automatisch verloren."],
-        ["Vorhand", "Sitzt links vom Geber, spielt die erste Karte aus und hört beim Reizen."],
-      ].flatMap(([a, b]) => [h("dt", { text: a }), h("dd", { text: b })])) },
+      { bauen: () => h("dl.glossar", {}, ...[...GLOSSAR].sort((a, b) => a[0].localeCompare(b[0], "de")).flatMap(([a, b]) => [h("dt", { text: a }), h("dd", { text: b })])) },
     ],
   },
 ];

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Skat lernen</title>
   <meta name="description" content="Skat lernen – Regeln Schritt für Schritt, Übungen und Spielen gegen zwei Computer, mit Erklärungen zu jedem Zug.">
-  <meta name="theme-color" content="#2a1a10">
+  <meta name="theme-color" content="#3a1248">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Skat lernen">
@@ -14,13 +14,35 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@600;700;800&family=Caveat:wght@600;700&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="style.css?v=9">
+  <!-- Feste Versionsnummer an jeder Datei: So kann ein Handy nie alte und neue Dateien mischen. Bei jeder Änderung hier, oben und in sw.js erhöhen. -->
+  <script type="importmap">{ "imports": {
+    "./js/ui.js": "./js/ui.js?v=9",
+    "./js/deck.js": "./js/deck.js?v=9",
+    "./js/glossar.js": "./js/glossar.js?v=9",
+    "./js/buehne.js": "./js/buehne.js?v=9",
+    "./js/spass.js": "./js/spass.js?v=9",
+    "./js/engine.js": "./js/engine.js?v=9",
+    "./js/skatregeln.js": "./js/skatregeln.js?v=9",
+    "./js/skatki.js": "./js/skatki.js?v=9",
+    "./js/blatt.js": "./js/blatt.js?v=9",
+    "./js/gewichte.js": "./js/gewichte.js?v=9",
+    "./js/loeser.js": "./js/loeser.js?v=9",
+    "./js/meister.js": "./js/meister.js?v=9",
+    "./js/raetsel.js": "./js/raetsel.js?v=9",
+    "./js/denker.js": "./js/denker.js?v=9",
+    "./js/denker-aufgaben.js": "./js/denker-aufgaben.js?v=9",
+    "./js/aufgaben.js": "./js/aufgaben.js?v=9",
+    "./js/lernen.js": "./js/lernen.js?v=9",
+    "./js/spiel.js": "./js/spiel.js?v=9"
+  } }</script>
 </head>
 <body>
   <div id="app">
     <header class="kopf">
       <h1 class="kopf-titel">Skat lernen</h1>
+      <div class="spielansage" id="spielansage"></div>
       <button class="rangplakette" id="rangplakette" type="button" aria-label="Dein Rang und deine Abzeichen"></button>
       <button class="kopf-knopf" id="einstellungen-knopf" type="button" aria-label="Einstellungen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h3"/><path d="M11 12h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="9" cy="12" r="2"/></svg></button>
     </header>
@@ -33,6 +55,6 @@
     </nav>
   </div>
   <noscript><p style="padding:2rem;color:#fff">Diese App braucht JavaScript.</p></noscript>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=9"></script>
 </body>
 </html>

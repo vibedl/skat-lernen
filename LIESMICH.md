@@ -13,13 +13,15 @@ Lern-App für Skat: Regeln Schritt für Schritt, Übungen und Spielen gegen zwei
 3. **Spielen** – echtes Skat nach Skatordnung: Reizen, Skat aufnehmen oder Hand, Drücken, Farbe/Grand/Null (auch ouvert, Schneider/Schwarz ansagen), Bedienpflicht, Überreizen, Abrechnung mit Stufen-Rechnung. Lernhilfe (voll/wenig/keine): Rollen erklären, Reiz-Empfehlung, Spielwahl-Tabelle, erlaubte Karten markieren, Tipp mit Begründung, Zug zurück, Stich-Erklärung, Lehre nach dem Spiel. Gegnerstärke Leicht/Mittel/Stark/Meister (siehe v8 unten). Hausregeln Ramsch und Kontra/Re zuschaltbar.
 4. **Erfolge** – Rang (Kiebitz → Anfänger → Skatfreund → Vereinsspieler → Skatmeister → Altmeister, über Erfahrungspunkte aus Kapiteln, Übungen und Spielen), fünfzehn Abzeichen (erster Sieg, Schneider, Grand, Null, Hand, Verteidiger, 10/10, Lauf, alles gelesen, Stammgast, „Der Alte“), Punkteliste als Kreidetafel mit Bilanz.
 
-**Optik und Spielgefühl (22.10.2026, zweite Fassung):** Skatabend in der Kneipe – grüner Filz mit Lichtkegel, Holzleiste, Messing-Knöpfe, Notizzettel für die Lernhilfe, Kreidetafel für Abrechnung und Liste; Schriften Fraunces/Nunito/Caveat (Google Fonts, mit Rückfall). Lena und Max als gezeichnete Gesichter (SVG in `js/spass.js`) mit Stimmung und Sprechblasen; Karten werden ausgeteilt, fliegen in den Stich und werden eingesammelt; Hand als Fächer; Konfetti bei Sieg und 10/10; Töne per WebAudio (abschaltbar).
+**Optik und Spielgefühl (22.10.2026, zweite Fassung – bis v8, abgelöst durch v9, siehe unten):** Skatabend in der Kneipe – grüner Filz mit Lichtkegel, Holzleiste, Messing-Knöpfe, Notizzettel für die Lernhilfe, Kreidetafel für Abrechnung und Liste; Schriften Fraunces/Nunito/Caveat (Google Fonts, mit Rückfall). Lena und Max als gezeichnete Gesichter (SVG in `js/spass.js`) mit Stimmung und Sprechblasen; Karten werden ausgeteilt, fliegen in den Stich und werden eingesammelt; Hand als Fächer; Konfetti bei Sieg und 10/10; Töne per WebAudio (abschaltbar).
 
 ## Aufbau
 ```
 index.html, style.css          Oberfläche (mobil zuerst, dunkler Tisch)
 js/app.js                      Navigation, Üben-Quiz, Liste, Einstellungen, Service-Worker-Registrierung
 js/spiel.js                    Spieltisch mit Lernhilfe (Klasse SkatSpiel)
+js/buehne.js                   Tischfarbe mit Farbflut, Stempel, „Der Alte“, Erklär-Popups (v9)
+js/glossar.js                  Skat-Wörter für Wörterbuch und Popups (v9)
 js/lernen.js                   Kapitel-Inhalte und Mitmach-Beispiele
 js/aufgaben.js                 Übungsaufgaben (ohne DOM)
 js/spass.js                    Töne, Konfetti, Ränge/Erfahrung, Abzeichen, Gesichter, Sprechblasen
@@ -36,7 +38,7 @@ manifest.webmanifest, sw.js, icon*.png  PWA (offline, Home-Bildschirm)
 Regeln/KI sind dieselben Module wie in Kopf-Fit (Regel „beste bestehende Fassung als Basis“). Änderungen an den Regeln bitte in beiden Projekten nachziehen oder hier zurückkopieren.
 
 ## Veröffentlichen (nur auf Auftrag)
-Dieser Ordner ist der Klon des öffentlichen Repos `vibedl/skat-lernen` (GitHub Pages baut aus `main`). Vorher `VERSION` in `sw.js` erhöhen, dann hier im Ordner:
+Dieser Ordner ist der Klon des öffentlichen Repos `vibedl/skat-lernen` (GitHub Pages baut aus `main`). Vorher `VERSION` in `sw.js` erhöhen **und dieselbe Nummer in `index.html` bei allen `?v=…` eintragen** (Import-Map, Stil, `app.js`), dann hier im Ordner:
 ```
 git add -A && git commit -m "Was sich geändert hat" && git push
 ```
@@ -77,5 +79,18 @@ Der Spieltisch füllt genau den Bildschirm; die Seite selbst rollt beim Spielen 
 **Sonst neu.** Endspiel-Rätsel in „Üben“ (3–5 Karten) · Bilanz je Spielart und Anteil starker Züge · Stand sichern/einlesen als Datei (Einstellungen) · drei Abzeichen. `laufend` enthält zusätzlich `protokoll`; Stände aus v7 laufen weiter.
 **Design.** Gezeichnete Kartenbilder und Porträts, gezeichnete Symbole statt Emoji, größerer Stich im Dreieck, Lernen/Üben als Papierkarte. **Handy quer:** Bereiche links als Leiste, Stich links, Hilfe rechts.
 
-**Geprüft (Browser, kein echtes Handy):** `werkzeug/tischtest.js` spielt automatisch und misst Überlagerung und abgeschnittenen Text: 390×844, 375×812, 360×640, 320×568, 375×553, 844×390, 667×375, 1280×800 ohne Fund. Dazu Neuladen mitten im Spiel, Ramsch, Nochmal, Sichern/Einlesen. Löser: 4035 Züge gegen stumpfes Durchprobieren, 0 Abweichungen. Rätsel: 120 von 120 Gegenproben. Nicht geprüft: Betrieb ohne Netz (nur, dass alle Dateien im Speicher liegen), Kontra gezielt, Rechenzeit auf langsamen Handys.
+**Geprüft (Browser, kein echtes Handy):** `werkzeug/tischtest.js` spielt automatisch und misst Überlagerung und abgeschnittenen Text: 390×844, 375×812, 360×640, 320×568, 375×553, 844×390, 667×375, 1280×800 ohne Fund. Dazu Neuladen mitten im Spiel, Ramsch, Nochmal, Sichern/Einlesen. Löser: 4035 Züge gegen stumpfes Durchprobieren, 0 Abweichungen. Rätsel: 120 von 120 Gegenproben. Nicht geprüft: Kontra gezielt, Rechenzeit auf langsamen Handys.
 Nachmessen: `node werkzeug/loeser_test.mjs`, `node werkzeug/raetsel_test.mjs`, `node werkzeug/turnier.mjs neu3 alt3 60 3`.
+
+## Neuer Look „Farbfeld“ und Tipps als Pop-ups (25.12.2026, v9 – veröffentlicht)
+Anlass: „Der style ist noch immer sehr altbacken, und die Tips könnten aufpoppen.“ Der Kneipen-Look ist ganz weg.
+- **Tisch in Spielfarbe:** Beim Reizen Pflaume, danach flutet die Farbe des Spiels vom Ansager aus über den Tisch (Kreuz grün, Pik blauviolett, Herz rot, Karo blau, Grand gelb, Null hell, Ramsch orange), dazu ein großer Stempel.
+- **„Der Alte“ (Kreuz-Bube) als Trainer:** Tipps poppen als Sprechblase auf, der angeforderte Tipp mit Siegchance je Karte. Punktiert unterstrichene Skat-Wörter antippen → Erklär-Popup (`js/glossar.js`), auch in den Kapiteln.
+- **Neu gezeichnet:** Karten, Lena und Max, App-Symbol. Eine Schrift: Gabarito (Google Fonts; nach dem ersten Besuch auch ohne Netz da).
+- **Am Tisch:** Augen-Waage mit Zielstrich, Ansage-Kacheln mit Siegchance und Wert, „Was ist noch im Spiel?“ (gespielte Karten), Augenzahl am Stich, Konfetti in Kartenfarben-Formen.
+- **Platz:** `SkatSpiel.passeAn()` verkleinert die Stichkarten nur so weit, dass der Tipp ganz zu sehen ist; auf sehr kleinen Handys weicht dafür die Augen-Waage.
+- **Update-Sicherheit:** Alle Module tragen `?v=9`, der Service Worker fragt immer beim Server nach – alte und neue Dateien mischen sich nicht.
+
+**Geprüft (Chrome, kein echtes Handy):** automatisch durchgespielt in 390×844, 375×812, 412×915, 360×640, 320×568, 375×553, 844×390, 667×375, 768×1024, 1280×800: keine Überlagerung, kein abgeschnittener Text, Tipp immer ganz sichtbar. Dazu Lernhilfe wenig/keine und „Sofort spielen“, Update von v8 auf v9 mitten im Spiel (Spiel läuft weiter), Neuladen, Weiterspielen ohne Netz, Kontrast der Texte auf Lernen, Üben, Erfolge und auf allen acht Tischfarben beim Reizen (mindestens 4,5:1, große Schrift 3:1; ohne Zierbuchstaben und gesperrte Knöpfe). Ramsch (vier Größen) und Kontra (zwei Größen) gezielt gesucht und je eine Partie durchgespielt. Regeln und Gegner sind unverändert.
+Dabei drei falsche oder schwache Hinweise aus früheren Fassungen berichtigt: Im Ramsch gibt es keinen Partner mehr, beim eigenen Null heißt es nicht mehr „Trumpf ziehen“, und „Schmieren“ wird nur noch empfohlen, wenn der Stich dem Partner sicher ist.
+Nachmessen: `node werkzeug/groessen_test.mjs 45` (alle Größen gleichzeitig, knapp eine Minute).
