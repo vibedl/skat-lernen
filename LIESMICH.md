@@ -24,6 +24,8 @@ js/buehne.js                   Symbole, Blatt von unten (Menü, Einstellungen), 
 js/glossar.js                  Skat-Wörter für Wörterbuch und Popups (v9)
 js/lernen.js                   Kapitel-Inhalte und Mitmach-Beispiele
 js/aufgaben.js                 Übungsaufgaben (ohne DOM)
+js/zeichen.js                  Icons (ein Satz, 24 × 24) und Porträts (v11)
+js/flug.js                     Kartenbewegungen, Zahlen hochzählen (v11)
 js/spass.js                    Töne, Ränge/Erfahrung, Abzeichen
 js/skatregeln.js, js/skatki.js Regeln und Computerspieler – übernommen aus projects/hirntraining (Kopf-Fit), unverändert
 js/loeser.js                   exakter Löser: bestes Spiel aller bei offenen Karten
@@ -105,3 +107,12 @@ Anlass: v9 war dem Nutzer „total billig … zu überladen und kindisch“. Aus
 - Speicherformat unverändert; ein Spiel aus v9 läuft weiter.
 
 **Geprüft (Chrome, kein echtes Handy):** automatisch durchgespielt in 320×568, 360×640, 375×553, 375×812, 390×844, 412×915, 667×375, 844×390, 768×1024, 1280×800: keine Überlagerung, kein abgeschnittener Text. Auf kleinen Handys und quer rollt der Text hinter „Warum?“ in sich. Dazu Lernhilfe „Wenig“ mit „Sofort“, Ramsch, Update v9→v10 mitten im Spiel, Neuladen, ohne Netz, Textkontrast, Löser- und Rätseltest, Null offen bei Reizwert 35. Turnier Stark gegen alten Profi nach der Berichtigung: +5,0 ±3,7 (132 Blätter). Auch Lernhilfe „Keine“, „Zug zurück“ und „Gespielte Karten“ im Menü. Nicht gezielt geprüft: Kontra (war nur eingeschaltet).
+
+## Mitspieler, Icons, Bewegung (25.12.2026, v11 – veröffentlicht)
+Anlass: „jetzt sehe ich nicht wirklich wer die Gegenspieler sind und Animationen und coole Icons wären schon cool“. Der ruhige Tisch aus v10 bleibt.
+- **Mitspieler:** Band oben am Tisch (`.stand`): links Lena, rechts Max mit Porträt (ohne Gesichtszüge) und Rolle „Gegner“, „Partner“ oder „spielt allein“ (dazu Krone). Gold = deine Seite, Koralle = Gegner, auch bei Punkten und Namen am Stich. Zehn Striche zeigen, welche Seite welchen Stich hat. Wer überlegt, hat einen drehenden Ring. Beim Reizen große Porträts.
+- **Icons:** ein selbst gezeichneter Satz (`js/zeichen.js`) für Kapitel, Übungen, Abzeichen, Menü, Einstellungen, Tab-Leiste, Tipp; Trumpfzeichen neben dem Spielnamen.
+- **Bewegung (`js/flug.js`):** austeilen, ausspielen, Karten der Mitspieler wenden sich im Flug, Skat deckt sich auf, Stich geht zum Gewinner, Punkte zählen hoch, Seiten und Blätter gleiten. Es fliegen Kopien über dem Tisch, das Spiel wartet nicht darauf. „Bewegung reduzieren“ im System schaltet alles ab.
+- **Speichern:** jetzt auch direkt nach jeder gespielten Karte.
+
+**Geprüft (Chrome, kein echtes Handy):** zehn Größen automatisch durchgespielt ohne Fund, dazu „Wenig“ mit „Sofort“, Ramsch und Kontra eingeschaltet; Bewegungen in Einzelbildern angesehen, keine hängenden Karten; reduzierte Bewegung; Update v10→v11 mitten im Spiel, Neuladen, ohne Netz; Textkontrast.

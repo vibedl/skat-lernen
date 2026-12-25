@@ -1,6 +1,8 @@
 // Skat lernen – App-Hülle: Bereiche Lernen · Üben · Spielen · Erfolge, Menü am Tisch, Einstellungen, Offline-Registrierung.
 import { h, sleep, debounced, toast, speicher } from "./ui.js";
 import { karteElement, kartenName } from "./deck.js";
+import { zeichen, PORTRAET } from "./zeichen.js";
+import { erscheine } from "./flug.js";
 import { ICON, blatt, begriffeVerlinken, popupZu, leistenfarbe } from "./buehne.js";
 import { KAPITEL, kapitelAnsicht } from "./lernen.js";
 import { THEMEN, erzeugeAufgabe, pruefeAntwort } from "./aufgaben.js";
@@ -36,9 +38,12 @@ function zeige(tab, unter = null) {
   window.scrollTo(0, 0);
   speicher.schreib("tab", tab);
   ({ lernen: lernenAnsicht, ueben: uebenAnsicht, spielen: spielenAnsicht, liste: erfolgeAnsicht })[tab](unter);
+  if (tab !== "spielen") erscheine(inhalt);
 }
 tabs.forEach((b) => (b.onclick = () => zeige(b.dataset.tab)));
 const zurueckKnopf = (text, fn) => h("button.zurueck", { type: "button", onclick: fn }, h("span", { html: ICON.zurueck }), text);
+/** Symbol auf einer kleinen Kachel; erledigt = mit Haken in der Ecke. */
+const kachel = (name, { erledigt = false, voll = false } = {}) => h(`span.kachel${voll ? ".voll" : ""}`, { html: zeichen(name) }, erledigt ? h("i.haken", { html: ICON.ok }) : null);
 /** Zeile einer Liste: vorn Nummer oder Haken, Titel, kleiner Text, rechts eine Angabe. */
 const zeile = ({ vorn = null, titel, text, rechts = "", klasse = "", onclick }) => h("li", {}, h(`button.zeile${klasse}`, { type: "button", onclick }, vorn, h("span.ztext", {}, h("b", { text: titel }), h("small", { text })), rechts ? h("span.zrechts", { text: rechts }) : null, h("span.zpfeil", { html: ICON.weiter })));
 
@@ -74,8 +79,8 @@ function lernenAnsicht(kapId = null) {
   const dran = KAPITEL.find((k) => !gelesen.has(k.id)); // das nächste ungelesene Kapitel ist leicht hinterlegt
   inhalt.replaceChildren(h("h1", { text: "Lernen" }), h("p.unterzeile", { text: `${gelesen.size} von ${KAPITEL.length} Kapiteln gelesen` }),
     h("ol.zeilen", {}, KAPITEL.map((kap, i) => zeile({
-      vorn: h(`span.znr${gelesen.has(kap.id) ? ".ok" : ""}`, gelesen.has(kap.id) ? { html: ICON.ok } : { text: String(i + 1) }),
-      titel: KURZTITEL[kap.id], text: gelesen.has(kap.id) ? "Gelesen" : lesedauer(kap), klasse: kap === dran ? ".jetzt" : "", onclick: () => zeige("lernen", kap.id) }))));
+      vorn: kachel(kap.id, { erledigt: gelesen.has(kap.id), voll: kap === dran }),
+      titel: `${i + 1}. ${KURZTITEL[kap.id]}`, text: gelesen.has(kap.id) ? "Gelesen" : lesedauer(kap), klasse: kap === dran ? ".jetzt" : "", onclick: () => zeige("lernen", kap.id) }))));
 }
 const passendesThema = (kapId) => ({ karten: "augen", spielarten: "trumpf", bedienen: "bedienen", reizen: "reizwert", abrechnen: "spielwert", taktik: "alles", tisch: "stich", woerter: "alles" })[kapId] ?? "alles";
 
@@ -86,8 +91,8 @@ function uebenAnsicht(themaId = null) {
   if (themaId) return quiz(THEMEN.find((t) => t.id === themaId));
   const geloest = zaehler("raetsel");
   inhalt.replaceChildren(h("h1", { text: "Üben" }), h("p.unterzeile", { text: "Jede Übung hat zehn Aufgaben" }),
-    h("ul.zeilen", {}, THEMEN.map((t) => zeile({ titel: t.titel, text: t.text, rechts: beste[t.id] == null ? "" : `${beste[t.id]} von 10`, onclick: () => zeige("ueben", t.id) })),
-      zeile({ titel: "Endspiel-Rätsel", text: "Alle Karten liegen offen. Finde die beste.", rechts: geloest ? `${geloest} gelöst` : "", onclick: () => zeige("ueben", "raetsel") })));
+    h("ul.zeilen", {}, THEMEN.map((t) => zeile({ vorn: kachel(t.id), titel: t.titel, text: t.text, rechts: beste[t.id] == null ? "" : `${beste[t.id]}/10`, onclick: () => zeige("ueben", t.id) })),
+      zeile({ vorn: kachel("raetsel"), titel: "Endspiel-Rätsel", text: "Alle Karten liegen offen. Finde die beste.", rechts: geloest ? `${geloest} gelöst` : "", onclick: () => zeige("ueben", "raetsel") })));
 }
 
 async function quiz(thema) {
@@ -185,7 +190,7 @@ function raetselAnsicht() {
     const loesung = h("div.rloesung", { "aria-live": "polite" });
     const eigene = h("div.reigene", {}, hand(0).map((k) => { const el = karteElement(k, { tag: "button" }); el.type = "button"; el.dataset.id = k.id; el.onclick = () => antwort(k); return el; }));
     platz.replaceChildren(
-      h("div.rgegner", {}, [1, 2].map((p) => h("div", {}, h("b", { text: NAMEN[p] }), h("span", { text: r.allein === 0 ? "Gegner" : p === r.allein ? "Alleinspieler" : "dein Partner" }), h("div.kartenreihe.eng", {}, hand(p).map((k) => karteElement(k)))))),
+      h("div.rgegner", {}, [1, 2].map((p) => h("div", {}, h("i.pbild", { html: PORTRAET[p] }), h("b", { text: NAMEN[p] }), h("span", { text: r.allein === 0 ? "Gegner" : p === r.allein ? "Alleinspieler" : "dein Partner" }), h("div.kartenreihe.eng", {}, hand(p).map((k) => karteElement(k)))))),
       h("div.rfrage", {}, h("p", { text: `${rolle} ${trumpf}.` }), h("p.rziel", { text: `Du spielst aus. ${r.allein === 0 ? "Hole" : "Holt zusammen"} mindestens ${r.ziel} der ${r.summe} Augen.` })),
       eigene, loesung);
     let fertig = false;
@@ -225,12 +230,12 @@ function spielenAnsicht() {
 /** Menü am Tisch: alles, was beim Spielen selten gebraucht wird. */
 function tischMenue() {
   const spiel = laufendesSpiel;
-  const punkt = (text, fn, aktiv = true) => h("button.menuepunkt", { type: "button", text, disabled: !aktiv, onclick: fn });
+  const punkt = (bild, text, fn, aktiv = true) => h("button.menuepunkt", { type: "button", disabled: !aktiv, onclick: fn }, h("span.kzeichen", { html: zeichen(bild) }), text);
   blatt("Menü", (zu) => [
-    punkt("Letzten Zug zurücknehmen", () => { zu(); spiel.zugZurueck(); }, spiel.kannZurueck),
-    punkt("Gespielte Karten ansehen", () => { zu(); spiel.zeigeGespielt(); }, spiel.hatStiche),
-    punkt("Einstellungen", () => { zu(); einstellungenDialog(); }),
-    punkt("Spiel abbrechen und neu geben", () => {
+    punkt("zug", "Letzten Zug zurücknehmen", () => { zu(); spiel.zugZurueck(); }, spiel.kannZurueck),
+    punkt("karten", "Gespielte Karten ansehen", () => { zu(); spiel.zeigeGespielt(); }, spiel.hatStiche),
+    punkt("regler", "Einstellungen", () => { zu(); einstellungenDialog(); }),
+    punkt("neu", "Spiel abbrechen und neu geben", () => {
       if (!confirm("Das laufende Spiel abbrechen? Es wird nicht gewertet.")) return;
       zu(); spiel.stop(); laufendesSpiel = null; speicher.schreib("laufend", null); spielenAnsicht();
     }),
@@ -264,10 +269,10 @@ function erfolgeAnsicht() {
       h("tfoot", {}, h("tr", {}, h("td"), h("td", { text: "Summe" }), ...summe.map((x) => h("td.zahl", { text: String(x).replace("-", "−") })))))) : h("p.leise", { text: "Hier steht nach jedem Spiel, wer wie viele Punkte hat." }),
     liste.length ? bilanz(liste, eigene, gegen, verteidigt) : null,
     h("h2", { text: "Abzeichen" }), h("p.leise", { text: `${f.abzeichen.length} von ${ABZEICHEN.length} erreicht` }),
-    h("ul.abzeichen", {}, abzeichen.map((a) => { const da = f.abzeichen.includes(a.id); return h(`li${da ? "" : ".offen"}`, {}, h("span.znr.ok", da ? { html: ICON.ok, role: "img", "aria-label": "erreicht" } : {}), h("span.ztext", {}, h("b", { text: a.name }), h("small", { text: a.text }))); })),
+    h("ul.abzeichen", {}, abzeichen.map((a) => { const da = f.abzeichen.includes(a.id); return h(`li${da ? "" : ".offen"}`, {}, kachel(a.id, { voll: da }), h("span.ztext", {}, h("b", { text: a.name }), h("small", { text: a.text })), da ? h("span.znr.ok", { html: ICON.ok, role: "img", "aria-label": "erreicht" }) : null); })),
     h("h2", { text: "App" }),
-    h("ul.zeilen", {}, zeile({ titel: "Einstellungen", text: "Lernhilfe, Gegner, Töne, Hausregeln", onclick: einstellungenDialog }),
-      liste.length ? zeile({ titel: "Punkteliste neu beginnen", text: "Rang und Abzeichen bleiben", onclick: () => {
+    h("ul.zeilen", {}, zeile({ vorn: kachel("regler"), titel: "Einstellungen", text: "Lernhilfe, Gegner, Töne, Hausregeln", onclick: einstellungenDialog }),
+      liste.length ? zeile({ vorn: kachel("muell"), titel: "Punkteliste neu beginnen", text: "Rang und Abzeichen bleiben", onclick: () => {
         if (confirm("Punkteliste wirklich löschen und neu beginnen? Rang und Abzeichen bleiben.")) { speicher.schreib("liste", []); zeige("liste"); }
       } }) : null),
   ].filter(Boolean));
@@ -317,14 +322,14 @@ function einstellungenDialog() {
     render();
     return seg;
   };
-  const feld = (titel, text, el) => h("div.einstellung", {}, h("b", { text: titel }), h("p", { text }), el);
+  const feld = (bild, titel, text, el) => h("div.einstellung", {}, h("b", {}, h("span.kzeichen", { html: zeichen(bild) }), titel), h("p", { text }), el);
   blatt("Einstellungen", (zu) => [
-    feld("Lernhilfe", "Voll: Tipp-Knopf, erlaubte Karten, Zug zurück. Wenig: nur erlaubte Karten.", segment("hilfe", [{ wert: "voll", text: "Voll" }, { wert: "wenig", text: "Wenig" }, { wert: "keine", text: "Keine" }])),
-    feld("Gegner", "Lena reizt mutig, Max vorsichtig. Ab „Stark“ schließen beide auf deine Karten.", segment("staerke", [{ wert: 1, text: "Leicht" }, { wert: 2, text: "Mittel" }, { wert: 3, text: "Stark" }, { wert: 4, text: "Meister" }])),
-    feld("Karte spielen", "Zweimal antippen ist sicherer, sofort geht schneller.", segment("direkt", [{ wert: false, text: "Zweimal" }, { wert: true, text: "Sofort" }])),
-    feld("Töne", "Karten, Stiche und Spielende", segment("ton", [{ wert: true, text: "An" }, { wert: false, text: "Aus" }], { lies: istTonAn, setze: (w) => { setzeTon(w); if (w) klang.tipp(); } })),
-    feld("Ramsch", "Hausregel: Wenn alle passen, wird Ramsch gespielt.", segment("ramsch", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
-    feld("Kontra / Re", "Hausregel: Die Gegenspieler können das Spiel verdoppeln.", segment("kontra", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
+    feld("tipp", "Lernhilfe", "Voll: Tipp-Knopf, erlaubte Karten, Zug zurück. Wenig: nur erlaubte Karten.", segment("hilfe", [{ wert: "voll", text: "Voll" }, { wert: "wenig", text: "Wenig" }, { wert: "keine", text: "Keine" }])),
+    feld("gegner", "Gegner", "Lena reizt mutig, Max vorsichtig. Ab „Stark“ schließen beide auf deine Karten.", segment("staerke", [{ wert: 1, text: "Leicht" }, { wert: 2, text: "Mittel" }, { wert: 3, text: "Stark" }, { wert: 4, text: "Meister" }])),
+    feld("legen", "Karte spielen", "Zweimal antippen ist sicherer, sofort geht schneller.", segment("direkt", [{ wert: false, text: "Zweimal" }, { wert: true, text: "Sofort" }])),
+    feld("ton", "Töne", "Karten, Stiche und Spielende", segment("ton", [{ wert: true, text: "An" }, { wert: false, text: "Aus" }], { lies: istTonAn, setze: (w) => { setzeTon(w); if (w) klang.tipp(); } })),
+    feld("alles", "Ramsch", "Hausregel: Wenn alle passen, wird Ramsch gespielt.", segment("ramsch", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
+    feld("blitz", "Kontra / Re", "Hausregel: Die Gegenspieler können das Spiel verdoppeln.", segment("kontra", [{ wert: false, text: "Aus" }, { wert: true, text: "An" }])),
     h("div.knopfstapel", {}, h("button.knopf.haupt", { type: "button", text: "Fertig", onclick: zu }), h("button.knopf", { type: "button", text: "Spielstand als Datei sichern", onclick: sichern }),
       h("label.knopf", {}, "Spielstand einlesen", h("input", { type: "file", accept: "application/json,.json", hidden: true, onchange: (e) => { if (e.target.files[0]) wiederherstellen(e.target.files[0]); } }))),
     h("p.leise", { text: "Dein Spiel und deine Punkte bleiben auf diesem Gerät gespeichert. Mit der Datei nimmst du sie auf ein anderes Gerät mit." }),

@@ -11,6 +11,8 @@ import { merkeGebot } from "./meister.js";
 import { SPIELE } from "./blatt.js";
 import { denke } from "./denker.js";
 import { ICON, blatt, begriffeVerlinken, popupZu } from "./buehne.js";
+import { zeichen, PORTRAET } from "./zeichen.js";
+import { flieg, sammle, teileAus, gleite, decktAuf, hupf, zaehleHoch, erscheine } from "./flug.js";
 import { klang, gibXp, zaehle, verleihe } from "./spass.js";
 
 export const NAMEN = ["Du", "Lena", "Max"];
@@ -157,10 +159,17 @@ export class SkatSpiel {
 
   /* ---------------------------------------------------------------- Aufbau */
   bauen(zurueck, menue) {
-    this.titelEl = h("b"); this.unterEl = h("span");
+    this.titelEl = h("b"); this.trumpfEl = h("i.trumpfzeichen"); this.unterEl = h("span");
     const kopf = h("header.tischkopf", {}, h("button.iconknopf", { type: "button", "aria-label": "Zurück", html: ICON.zurueck, onclick: zurueck }),
-      h("div.titel", {}, this.titelEl, this.unterEl), h("button.iconknopf", { type: "button", "aria-label": "Menü", html: ICON.menue, onclick: menue }));
-    this.standEl = h("div.stand");
+      h("div.titel", {}, h("div.titelzeile", {}, this.trumpfEl, this.titelEl), this.unterEl), h("button.iconknopf", { type: "button", "aria-label": "Menü", html: ICON.menue, onclick: menue }));
+    // Band oben am Tisch: links Lena, rechts Max, dazwischen der Punktestand; darunter die zehn Stiche.
+    this.personen = [null, 1, 2].map((p) => {
+      if (!p) return null;
+      const bild = h("span.pbild", { html: PORTRAET[p] }), rolle = h("small");
+      return { el: h(`div.person.q${p}`, {}, bild, h("span.ptext", {}, h("b", { text: NAMEN[p] }), rolle)), bild, rolle };
+    });
+    this.punkteEl = h("div.punkte"); this.sticheEl = h("div.stichleiste", { role: "img" });
+    this.standEl = h("div.stand", { hidden: true }, this.personen[1].el, this.punkteEl, this.personen[2].el, this.sticheEl);
     this.slots = [0, 1, 2].map((p) => {
       const karte = h("div.pkarte"), name = h("span.pname", { text: NAMEN[p] });
       return { el: h(`div.platz.p${p}`, {}, karte, name), karte, name };
@@ -192,14 +201,14 @@ export class SkatSpiel {
     const einzel = h("div.tippmehr", { hidden: true }, typeof mehr === "string" ? h("p", { html: mehr }) : mehr);
     begriffeVerlinken(einzel);
     const warum = mehr ? h("button.knopf", { type: "button", "aria-expanded": "false", text: "Warum?", onclick: () => { einzel.hidden = !einzel.hidden; warum.textContent = einzel.hidden ? "Warum?" : "Weniger"; warum.setAttribute("aria-expanded", String(!einzel.hidden)); } }) : null;
-    this.tippEl.replaceChildren(h("div.tippkarte", {}, h("div.tippkopf", {}, h("b", { text: titel }), h("button.iconknopf", { type: "button", "aria-label": "Tipp schließen", html: ICON.x, onclick: weg })),
+    this.tippEl.replaceChildren(h("div.tippkarte", {}, h("div.tippkopf", {}, h("span.kzeichen", { html: zeichen("tipp") }), h("b", { text: titel }), h("button.iconknopf", { type: "button", "aria-label": "Tipp schließen", html: ICON.x, onclick: weg })),
       h("p.tipptext", { text }), einzel, haupt || warum ? h("div.tippknoepfe", {}, haupt ? h("button.knopf.haupt", { type: "button", text: haupt.text, onclick: debounced(haupt.fn) }) : null, warum) : null));
     this.tisch.classList.toggle("tipp-statt-knopf", !!haupt);
   }
   tippZu() { popupZu(); this.tippEl.replaceChildren(); this.tisch.classList.remove("tipp-statt-knopf"); }
   /** „Tipp“-Knopf: rechnet erst beim Antippen und zeigt dann die Karte. */
   tippKnopf(fn) {
-    const b = h("button.knopf", { type: "button", text: "Tipp", onclick: debounced(async () => { b.disabled = true; const t = await fn(); b.disabled = false; if (t && this.lebt && b.isConnected) this.tipp(t); }) });
+    const b = h("button.knopf", { type: "button", onclick: debounced(async () => { b.disabled = true; const t = await fn(); b.disabled = false; if (t && this.lebt && b.isConnected) this.tipp(t); }) }, h("span.kzeichen", { html: zeichen("tipp") }), "Tipp");
     return b;
   }
 
@@ -226,34 +235,59 @@ export class SkatSpiel {
     } else if (sp.spiel.art === "ramsch") { titel = "Ramsch"; unter = "Jeder für sich, wenig Augen gewinnen"; }
     else { titel = artName(sp.spiel); unter = `${a === 0 ? "Du spielst" : `${NAMEN[a]} spielt`} allein, gereizt bis ${sp.reizwert}${sp.kontra ? (sp.re ? ", Kontra und Re" : ", Kontra") : ""}`; }
     this.titelEl.textContent = titel; this.unterEl.textContent = unter;
-  }
-  zeichneStand() {
-    const sp = this.sp, a = sp.alleinspieler;
-    if (!sp.spiel) return this.standEl.replaceChildren();
-    const paar = (t, w) => h("span", {}, `${t} `, h("b", { text: String(w) }));
-    const teile = [];
-    if (this.wenig) {
-      if (sp.spiel.art === "ramsch") teile.push(...[0, 1, 2].map((p) => paar(NAMEN[p], sp.augen[p])));
-      else if (sp.spiel.art === "null") teile.push(paar(a === 0 ? "Deine Stiche" : `Stiche von ${NAMEN[a]}`, sp.stichZahl[a]));
-      else if (a === 0) teile.push(paar("Du", sp.augen[0]), paar("Gegner", sp.augen[1] + sp.augen[2]));
-      else { const partner = a === 1 ? 2 : 1; teile.push(paar(`Du und ${NAMEN[partner]}`, sp.augen[0] + sp.augen[partner]), paar(NAMEN[a], sp.augen[a])); }
+    // Trumpfzeichen neben dem Titel: springt bei der Ansage kurz auf
+    const art = sp.spiel?.art, id = !art || art === "ramsch" ? "" : art === "farbe" ? sp.spiel.trumpf : art;
+    if (this.trumpfEl.dataset.id !== id) {
+      this.trumpfEl.dataset.id = id;
+      this.trumpfEl.replaceChildren(...(id ? [h(`span.wz.${id}`, art === "farbe" ? { html: farbForm(id) } : { text: art === "grand" ? "G" : "0" })] : []));
+      if (id) hupf(this.trumpfEl);
     }
-    teile.push(h("span", {}, "Stich ", h("b", { text: String(Math.min(10, sp.stiche.length + (this.zeigtStich ? 0 : 1))) }), sp.spiel.art === "ramsch" ? "" : " von 10"));
-    this.standEl.replaceChildren(...teile);
+  }
+  /** Seite eines Spielers aus deiner Sicht: "wir", "die" (Gegner) – im Ramsch ist jeder andere Gegner. */
+  seite(p) { return istPartei(this.sp, 0, p) ? "wir" : "die"; }
+  zeichneStand() {
+    const sp = this.sp, a = sp.alleinspieler, art = sp.spiel?.art;
+    this.standEl.hidden = !sp.spiel;
+    if (!sp.spiel) return;
+    for (const p of [1, 2]) {
+      const x = this.personen[p], s = this.seite(p);
+      x.el.className = `person q${p} ${s}${p === a ? " allein" : ""}${sp.amZug === p && !sp.fertig && !this.zeigtStich ? " denkt" : ""}`;
+      if (p === a && !x.krone) { x.krone = h("i.krone", { html: zeichen("krone") }); x.bild.append(x.krone); hupf(x.krone); }
+      else if (p !== a && x.krone) { x.krone.remove(); x.krone = null; }
+      x.rolle.textContent = art === "ramsch" ? (this.wenig ? `${sp.augen[p]} Augen` : "Gegner") : p === a ? "spielt allein" : s === "wir" ? "Partner" : "Gegner";
+    }
+    // Punktestand: deine Seite links, die andere rechts
+    const seite = (cls, wert, text) => [cls, wert, text];
+    let w = [];
+    if (this.wenig) {
+      if (art === "ramsch") w = [seite("wir", sp.augen[0], "Du")];
+      else if (art === "null") w = [seite(this.seite(a), sp.stichZahl[a], a === 0 ? "deine Stiche" : `Stiche ${NAMEN[a]}`)];
+      else if (a === 0) w = [seite("wir", sp.augen[0], "Du"), seite("die", sp.augen[1] + sp.augen[2], "Gegner")];
+      else { const partner = a === 1 ? 2 : 1; w = [seite("wir", sp.augen[0] + sp.augen[partner], "Ihr"), seite("die", sp.augen[a], NAMEN[a])]; }
+    }
+    const alt = [...this.punkteEl.querySelectorAll("b")].map((b) => b.textContent);
+    this.punkteEl.replaceChildren(...w.map(([c, z, t]) => h(`span.${c}`, {}, h("b", { text: String(z) }), h("small", { text: t }))));
+    this.punkteEl.querySelectorAll("b").forEach((b, i) => { if (alt.length === w.length && alt[i] !== b.textContent) hupf(b); });
+    // Zehn Stiche als kleine Striche: gewonnen, verloren, läuft gerade
+    const nr = sp.stiche.length;
+    this.sticheEl.replaceChildren(...Array.from({ length: 10 }, (_, i) => h(`i${i < nr ? `.${this.seite(sp.stiche[i].sieger)}` : i === nr ? ".jetzt" : ""}`)));
+    this.sticheEl.setAttribute("aria-label", `Stich ${Math.min(10, nr + (this.zeigtStich ? 0 : 1))} von 10`);
   }
   /** Reizen: wer sitzt wo, und was hat jeder zuletzt gesagt. */
   zeichneReizstand(dran = null) {
-    this.reizEl.replaceChildren(...[1, 0, 2].map((p) => h(`div${p === dran ? ".dran" : ""}${this.worte[p] === "Passe" ? ".passe" : this.worte[p] ? "" : ".leer-wort"}`, {}, h("span", { text: NAMEN[p] }), h("b", { text: this.worte[p] || "–" }), h("small", { text: this.rolle(p) }))));
+    this.reizEl.replaceChildren(...[1, 0, 2].map((p) => h(`div${p === dran ? ".dran" : ""}${this.worte[p] === "Passe" ? ".passe" : this.worte[p] ? "" : ".leer-wort"}`, {}, h("i.pbild", { html: PORTRAET[p] }), h("span", { text: NAMEN[p] }), h("b", { text: this.worte[p] || "–" }), h("small", { text: this.rolle(p) }))));
   }
   zeichneSlots(karten = this.sp.stich.karten, spieler = this.sp.stich.spieler, neuId = null) {
     this.slots.forEach((s, p) => {
       const idx = spieler.indexOf(p);
       if (idx >= 0) {
         const el = karteElement(karten[idx]);
-        if (karten[idx].id === neuId) el.classList.add("neu");
         s.karte.replaceChildren(el);
+        if (karten[idx].id === neuId) flieg(el, this.von, { wenden: p !== 0 });
       } else s.karte.replaceChildren(h("div.leer"));
       s.el.classList.toggle("dran", this.sp.amZug === p && !this.sp.fertig);
+      if (p === 0) s.name.replaceChildren(...(this.sp.spiel && this.sp.alleinspieler === 0 ? [h("span.kzeichen", { html: zeichen("krone") })] : []), NAMEN[0]);
+      s.name.className = `pname ${this.sp.spiel ? this.seite(p) : ""}`;
     });
   }
   zeichne(neuId = null) {
@@ -280,17 +314,21 @@ export class SkatSpiel {
   handAnzeige() { return sortiereSkatHand(this.sp.haende[0], this.sp.spiel); }
 
   /** Eigene Hand zeichnen: flach überlappend, erlaubte Karten hell, gewählte leicht angehoben. */
-  zeigeHand(hand, { spielbar = null, gewaehlt = new Set(), tippIds = new Set(), onTap = null } = {}) {
+  zeigeHand(hand, { geben = false, spielbar = null, gewaehlt = new Set(), tippIds = new Set(), onTap = null } = {}) {
+    const alt = new Map([...this.handEl.querySelectorAll(".karte")].map((e) => [e.dataset.id, e.getBoundingClientRect()]));
     this.handEl.hidden = hand.length === 0;
     this.handEl.classList.toggle("viele", hand.length > 10);
     this.handEl.replaceChildren(...hand.map((k) => {
       const el = karteElement(k, { tag: onTap ? "button" : "div" });
+      el.dataset.id = k.id;
       if (onTap) { el.type = "button"; el.onclick = debounced(() => onTap(k)); el.setAttribute("aria-pressed", String(gewaehlt.has(k.id))); }
       if (spielbar) el.classList.add(spielbar(k) ? "spielbar" : "unspielbar");
       if (gewaehlt.has(k.id)) el.classList.add("gewaehlt");
       if (tippIds.has(k.id)) el.classList.add("tipp");
       return h("div.slot", {}, el);
     }));
+    const neu = [...this.handEl.querySelectorAll(".karte")];
+    if (geben) teileAus(neu); else gleite(neu, alt);
   }
 
   /** Inhalt im mittleren Bereich (Spielwahl, Abrechnung, Rückblick). */
@@ -395,6 +433,7 @@ export class SkatSpiel {
       nimmSkat(sp, 0);
       this.reizEl.replaceChildren();
       this.aktionen(h("div.skatzeige", {}, h("div", {}, skatKarten.map((x) => karteElement(x))), h("small", { text: "Diese Karten lagen im Skat" })));
+      decktAuf([...this.aktionenEl.querySelectorAll(".skatzeige .karte")]);
       this.status("Du nimmst den Skat auf.");
       this.zeigeHand(sortiereSkatHand(sp.haende[0], null));
       if (!(await this.pause(1000))) return false;
@@ -444,8 +483,8 @@ export class SkatSpiel {
       }
       sageAn(sp, 0, wert, spiel);
       this.phase("spiel"); this.zeichne(); this.zeigeHand(this.handAnzeige());
-      this.status(`Du spielst ${artName(sp.spiel)}.`);
-      return this.pause(900);
+      this.status(`Du spielst ${artName(sp.spiel)}.`, "Lena und Max spielen zusammen gegen dich.");
+      return this.pause(1500);
     }
     return false;
   }
@@ -562,8 +601,10 @@ export class SkatSpiel {
 
   async nachKarte(p, karte) {
     const sp = this.sp;
+    this.von = (p === 0 ? this.handEl.querySelector(`[data-id="${karte.id}"]`) : this.personen[p].bild)?.getBoundingClientRect();
     const r = spieleKarte(sp, p, karte);
     if (!r.ok) throw new Error("Skat: ungültiger Zug " + r.grund);
+    this.sichere("spiel"); // auch wer jetzt neu lädt, hat die Karte gespielt
     this.zeigeHand(this.handAnzeige());
     klang.karte();
     if (!r.stichFertig) {
@@ -580,8 +621,9 @@ export class SkatSpiel {
     this.status(`${st.sieger === 0 ? "Du bekommst" : `${NAMEN[st.sieger]} bekommt`} den Stich: ${au} Augen.`, this.voll ? stichErklaerung(st, sp.spiel) : "");
     klang.stich(istPartei(sp, 0, st.sieger));
     const ok = await this.pause(this.voll ? 2200 : 1300);
+    sammle(this.slots.map((s) => s.karte.firstChild).filter((e) => e.classList.contains("karte")), (st.sieger === 0 ? this.punkteEl : this.personen[st.sieger].bild).getBoundingClientRect());
     this.stichEl.classList.add("weg");
-    await this.pause(220);
+    await this.pause(380);
     this.stichEl.classList.remove("fertig", "weg");
     this.slots.forEach((s) => s.el.classList.remove("sieger"));
     this.zeigtStich = false;
@@ -630,7 +672,7 @@ export class SkatSpiel {
     this.phase("reizen");
     this.zeichne();
     this.zeichneReizstand();
-    this.zeigeHand(this.handAnzeige());
+    this.zeigeHand(this.handAnzeige(), { geben: true });
     if (sp.haende[0].filter(istBube).length === 4) { const a = verleihe("der-alte"); if (a) this.neueAbzeichen.push(a); }
     this.status(sp.uebung ? "Gleiche Karten, neuer Versuch." : gesichert ? "Weiter mit deinen Karten." : "Die Karten sind verteilt.", sp.uebung ? "Dieses Spiel zählt nicht für die Liste." : "");
     if (!(await this.pause(1200))) return null;
@@ -717,7 +759,7 @@ export class SkatSpiel {
       const verb = e.gewonnen ? (a === 0 ? "gewinnst" : "gewinnt") : (a === 0 ? "verlierst" : "verliert");
       const detail = sp.spiel.art === "null" ? (e.gewonnen ? "ohne einen Stich" : "") : `mit ${e.augenAllein} Augen`;
       const titel = `${wer} ${verb} ${artName(sp.spiel)}${sp.spiel.ouvert && sp.spiel.art !== "null" ? " (= Schwarz angesagt)" : ""} ${detail}`.replace(/\s+/g, " ").trim();
-      box.append(h("h2", { text: titel }));
+      box.append(h("div.ergebniskopf", {}, h(`span.kachel${e.gewonnen === (a === 0) ? ".voll" : ""}`, { html: zeichen(e.gewonnen === (a === 0) ? "pokal" : "erstes-spiel") }), h("h2", { text: titel })));
       const marken = [];
       if (e.ueberreizt) marken.push("überreizt");
       if (sp.spiel.art !== "null") { if (e.schwarz) marken.push("schwarz"); else if (e.schneider) marken.push("Schneider"); }
@@ -820,9 +862,12 @@ export class SkatSpiel {
 
     this.status("");
     this.phase("ende");
+    let erste = true;
     while (this.lebt) {
       const wahl = await this.warte((ende) => {
         this.aktionen(box);
+        if (erste) { erscheine(box, 24); const z = box.querySelector(".ergebnis b"); if (z) zaehleHoch(z, e.listenwert); }
+        erste = false;
         this.leiste(h("button.knopf.haupt", { type: "button", text: "Nächstes Spiel", onclick: debounced(() => ende("weiter")) }),
           h("button.knopf", { type: "button", text: "Rückblick", onclick: debounced(() => ende("rueckblick")) }),
           h("button.knopf", { type: "button", text: "Nochmal", "aria-label": "Gleiche Karten noch einmal spielen", onclick: debounced(() => ende("nochmal")) }));

@@ -12,40 +12,42 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="style.css?v=10">
+  <link rel="stylesheet" href="style.css?v=11">
   <!-- Feste Versionsnummer an jeder Datei: So kann ein Handy nie alte und neue Dateien mischen. Bei jeder Änderung hier, oben und in sw.js erhöhen. -->
   <script type="importmap">{ "imports": {
-    "./js/ui.js": "./js/ui.js?v=10",
-    "./js/deck.js": "./js/deck.js?v=10",
-    "./js/glossar.js": "./js/glossar.js?v=10",
-    "./js/buehne.js": "./js/buehne.js?v=10",
-    "./js/spass.js": "./js/spass.js?v=10",
-    "./js/engine.js": "./js/engine.js?v=10",
-    "./js/skatregeln.js": "./js/skatregeln.js?v=10",
-    "./js/skatki.js": "./js/skatki.js?v=10",
-    "./js/blatt.js": "./js/blatt.js?v=10",
-    "./js/gewichte.js": "./js/gewichte.js?v=10",
-    "./js/loeser.js": "./js/loeser.js?v=10",
-    "./js/meister.js": "./js/meister.js?v=10",
-    "./js/raetsel.js": "./js/raetsel.js?v=10",
-    "./js/denker.js": "./js/denker.js?v=10",
-    "./js/denker-aufgaben.js": "./js/denker-aufgaben.js?v=10",
-    "./js/aufgaben.js": "./js/aufgaben.js?v=10",
-    "./js/lernen.js": "./js/lernen.js?v=10",
-    "./js/spiel.js": "./js/spiel.js?v=10"
+    "./js/ui.js": "./js/ui.js?v=11",
+    "./js/deck.js": "./js/deck.js?v=11",
+    "./js/glossar.js": "./js/glossar.js?v=11",
+    "./js/buehne.js": "./js/buehne.js?v=11",
+    "./js/zeichen.js": "./js/zeichen.js?v=11",
+    "./js/flug.js": "./js/flug.js?v=11",
+    "./js/spass.js": "./js/spass.js?v=11",
+    "./js/engine.js": "./js/engine.js?v=11",
+    "./js/skatregeln.js": "./js/skatregeln.js?v=11",
+    "./js/skatki.js": "./js/skatki.js?v=11",
+    "./js/blatt.js": "./js/blatt.js?v=11",
+    "./js/gewichte.js": "./js/gewichte.js?v=11",
+    "./js/loeser.js": "./js/loeser.js?v=11",
+    "./js/meister.js": "./js/meister.js?v=11",
+    "./js/raetsel.js": "./js/raetsel.js?v=11",
+    "./js/denker.js": "./js/denker.js?v=11",
+    "./js/denker-aufgaben.js": "./js/denker-aufgaben.js?v=11",
+    "./js/aufgaben.js": "./js/aufgaben.js?v=11",
+    "./js/lernen.js": "./js/lernen.js?v=11",
+    "./js/spiel.js": "./js/spiel.js?v=11"
   } }</script>
 </head>
 <body>
   <div id="app">
     <main id="inhalt" class="inhalt"></main>
     <nav class="tabs" aria-label="Bereiche">
-      <button type="button" data-tab="lernen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v14M12 6C10 4.500 7 4 4 4v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2z"/></svg>Lernen</button>
-      <button type="button" data-tab="ueben"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Üben</button>
-      <button type="button" data-tab="spielen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="11" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h8"/></svg>Spielen</button>
-      <button type="button" data-tab="liste"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M12 20V5M19 20v-9"/></svg>Erfolge</button>
+      <button type="button" data-tab="lernen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M12 6C10 4.500 7 4 4 4v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2z"/><path d="M12 6v14M12 6C10 4.500 7 4 4 4v14c3 0 6 .5 8 2 2-1.500 5-2 8-2V4c-3 0-6 .5-8 2z"/></svg>Lernen</button>
+      <button type="button" data-tab="ueben"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>Üben</button>
+      <button type="button" data-tab="spielen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect class="fl" x="8" y="4" width="11" height="15" rx="2"/><rect x="8" y="4" width="11" height="15" rx="2"/><path d="M5 7v12a2 2 0 0 0 2 2h8"/></svg>Spielen</button>
+      <button type="button" data-tab="liste"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="fl" d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 5.500H3.800c0 3.200 1.200 5 3.700 5.500M17 5.500h3.200c0 3.200-1.200 5-3.700 5.500M12 15v3.500M8 20.500h8"/></svg>Erfolge</button>
     </nav>
   </div>
   <noscript><p style="padding:2rem">Diese App braucht JavaScript.</p></noscript>
-  <script type="module" src="js/app.js?v=10"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>
