@@ -10,8 +10,8 @@ Lern-App für Skat: Regeln Schritt für Schritt, Übungen und Spielen gegen zwei
 ## Bereiche
 1. **Lernen** – acht Kapitel: Karten und Augen · **Was ist Trumpf? Die drei Spielarten** (ausführlich und ganz einfach: Chef-Farbe, Buben wandern zum Trumpf, Farbspiel/Grand/Null Schritt für Schritt, „Tippe alle Trümpfe an“, Abschlusstest) · Tisch und Rollen · Bedienen und Stechen · Reizen (Spitzen, Grundwerte, Stufen) · Gewinnen und Abrechnen · Taktik-Tipps · Wörterbuch. Mit Mitmach-Beispielen (Augen tippen, Stichgewinner finden, Bedienen, Spitzen-Rechner).
 2. **Üben** – Quiz à 10 Aufgaben je Thema (Augen, Trumpf, Stich, Bedienen, Spitzen, Reizwert, Spielwert, gemischt) mit Erklärung bei jeder Antwort; Bestleistung wird gespeichert.
-3. **Spielen** – echtes Skat nach Skatordnung: Reizen, Skat aufnehmen oder Hand, Drücken, Farbe/Grand/Null (auch ouvert, Schneider/Schwarz ansagen), Bedienpflicht, Überreizen, Abrechnung mit Stufen-Rechnung. Lernhilfe (voll/wenig/keine): Rollen erklären, Reiz-Empfehlung, Spielwahl-Tabelle, erlaubte Karten markieren, Tipp mit Begründung, Zug zurück, Stich-Erklärung, Lehre nach dem Spiel. Gegnerstärke leicht/mittel/Profi (Profi rechnet per Monte-Carlo). Hausregeln Ramsch und Kontra/Re zuschaltbar.
-4. **Erfolge** – Rang (Kiebitz → Anfänger → Skatfreund → Vereinsspieler → Skatmeister → Altmeister, über Erfahrungspunkte aus Kapiteln, Übungen und Spielen), zwölf Abzeichen (erster Sieg, Schneider, Grand, Null, Hand, Verteidiger, 10/10, Lauf, alles gelesen, Stammgast, „Der Alte“), Punkteliste als Kreidetafel mit Bilanz.
+3. **Spielen** – echtes Skat nach Skatordnung: Reizen, Skat aufnehmen oder Hand, Drücken, Farbe/Grand/Null (auch ouvert, Schneider/Schwarz ansagen), Bedienpflicht, Überreizen, Abrechnung mit Stufen-Rechnung. Lernhilfe (voll/wenig/keine): Rollen erklären, Reiz-Empfehlung, Spielwahl-Tabelle, erlaubte Karten markieren, Tipp mit Begründung, Zug zurück, Stich-Erklärung, Lehre nach dem Spiel. Gegnerstärke Leicht/Mittel/Stark/Meister (siehe v8 unten). Hausregeln Ramsch und Kontra/Re zuschaltbar.
+4. **Erfolge** – Rang (Kiebitz → Anfänger → Skatfreund → Vereinsspieler → Skatmeister → Altmeister, über Erfahrungspunkte aus Kapiteln, Übungen und Spielen), fünfzehn Abzeichen (erster Sieg, Schneider, Grand, Null, Hand, Verteidiger, 10/10, Lauf, alles gelesen, Stammgast, „Der Alte“), Punkteliste als Kreidetafel mit Bilanz.
 
 **Optik und Spielgefühl (22.10.2026, zweite Fassung):** Skatabend in der Kneipe – grüner Filz mit Lichtkegel, Holzleiste, Messing-Knöpfe, Notizzettel für die Lernhilfe, Kreidetafel für Abrechnung und Liste; Schriften Fraunces/Nunito/Caveat (Google Fonts, mit Rückfall). Lena und Max als gezeichnete Gesichter (SVG in `js/spass.js`) mit Stimmung und Sprechblasen; Karten werden ausgeteilt, fliegen in den Stich und werden eingesammelt; Hand als Fächer; Konfetti bei Sieg und 10/10; Töne per WebAudio (abschaltbar).
 
@@ -24,6 +24,12 @@ js/lernen.js                   Kapitel-Inhalte und Mitmach-Beispiele
 js/aufgaben.js                 Übungsaufgaben (ohne DOM)
 js/spass.js                    Töne, Konfetti, Ränge/Erfahrung, Abzeichen, Gesichter, Sprechblasen
 js/skatregeln.js, js/skatki.js Regeln und Computerspieler – übernommen aus projects/hirntraining (Kopf-Fit), unverändert
+js/loeser.js                   exakter Löser: bestes Spiel aller bei offenen Karten
+js/blatt.js, js/gewichte.js    Blattbewertung (Gewinnchance je Spiel); gewichte.js ist erzeugt, nicht von Hand ändern
+js/meister.js                  Computerspieler ab „Mittel“ und Zugbewertung
+js/denker*.js                  dieselben Rechnungen im Hintergrund (Web Worker, sonst direkt)
+js/raetsel.js                  Endspiel-Rätsel
+werkzeug/                      Tests, Lernen, Turnier, Tischmessung (nicht Teil der App)
 js/engine.js, js/deck.js, js/ui.js  Karten, Zufall, DOM-Helfer
 manifest.webmanifest, sw.js, icon*.png  PWA (offline, Home-Bildschirm)
 ```
@@ -62,3 +68,14 @@ Der Spieltisch füllt genau den Bildschirm; die Seite selbst rollt beim Spielen 
 - Einstellungen → „Dieses Spiel abbrechen und neu geben“ verwirft das laufende Spiel ohne Wertung. „Zug zurück“ steht nach dem Fortsetzen erst nach dem nächsten eigenen Zug wieder bereit.
 - Geprüft im Browser (375×812): Neuladen im Reizen (gleiche Karten), Neuladen mitten im Stich (Hand, Augen, liegende Karte gleich), Bereichswechsel, Abrechnung → Neuladen (Liste +1, neues Spiel), Abbrechen.
 
+
+## Neues Level: Gegner, Rückblick, Rätsel, Design (25.12.2026, v8 – veröffentlicht)
+**Gegner.** Vor jedem Zug werden viele mögliche Kartenverteilungen gezogen, die zu Fehlfarben, Reizen und Ansage passen; jede wird mit dem Löser durchgerechnet. Die Gegner sehen nur, was am Tisch sichtbar ist. Das Reizen stützt sich auf eine aus 19 681 selbst gespielten Partien gelernte Gewinnchance. Leicht = bisherige leichte Stufe; Mittel/Stark/Meister = 6/24/90 Verteilungen. Lena reizt mutiger, Max vorsichtiger. Ramsch spielt weiter der alte Computerspieler.
+- Gemessen (gleiche Blätter, Platz getauscht) gegen den alten „Profi“: Stark **+6,1 ±1,3 Punkte je Spiel** (946 Blätter), Mittel +3,6 ±2,5 (262), Meister +6,2 ±5,8 (61, sehr ungenau). Meister gegen Mittel: +3,8 ±1,7 (423). Ob Meister stärker ist als Stark, ist nicht gemessen.
+
+**Neu am Tisch.** Reizleiste mit der Grenze des eigenen Blatts · Gewinnchance je Spiel bei der Ansage · Tipp mit Siegchance je Karte · Zuggüte in der Abrechnung · **Rückblick** (alle Hände offen, Stich für Stich, eigener Zug gegen den besten, was bei bestem Spiel aller möglich war) · **Nochmal** (gleiche Karten, zählt nicht).
+**Sonst neu.** Endspiel-Rätsel in „Üben“ (3–5 Karten) · Bilanz je Spielart und Anteil starker Züge · Stand sichern/einlesen als Datei (Einstellungen) · drei Abzeichen. `laufend` enthält zusätzlich `protokoll`; Stände aus v7 laufen weiter.
+**Design.** Gezeichnete Kartenbilder und Porträts, gezeichnete Symbole statt Emoji, größerer Stich im Dreieck, Lernen/Üben als Papierkarte. **Handy quer:** Bereiche links als Leiste, Stich links, Hilfe rechts.
+
+**Geprüft (Browser, kein echtes Handy):** `werkzeug/tischtest.js` spielt automatisch und misst Überlagerung und abgeschnittenen Text: 390×844, 375×812, 360×640, 320×568, 375×553, 844×390, 667×375, 1280×800 ohne Fund. Dazu Neuladen mitten im Spiel, Ramsch, Nochmal, Sichern/Einlesen. Löser: 4035 Züge gegen stumpfes Durchprobieren, 0 Abweichungen. Rätsel: 120 von 120 Gegenproben. Nicht geprüft: Betrieb ohne Netz (nur, dass alle Dateien im Speicher liegen), Kontra gezielt, Rechenzeit auf langsamen Handys.
+Nachmessen: `node werkzeug/loeser_test.mjs`, `node werkzeug/raetsel_test.mjs`, `node werkzeug/turnier.mjs neu3 alt3 60 3`.

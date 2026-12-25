@@ -68,19 +68,24 @@ export const RAENGE = [
   { ab: 3200, name: "Altmeister", text: "Die Legende vom Stammtisch." },
 ];
 export const ABZEICHEN = [
-  { id: "erstes-spiel", name: "Erstes Spiel", icon: "🃏", text: "Ein Spiel bis zur Abrechnung gespielt." },
-  { id: "erster-sieg", name: "Erster Sieg", icon: "🏆", text: "Als Alleinspieler gewonnen." },
-  { id: "verteidiger", name: "Verteidiger", icon: "🛡️", text: "Fünfmal den Alleinspieler besiegt." },
-  { id: "schneider", name: "Schneider!", icon: "✂️", text: "Ein Spiel mit 90 Augen oder mehr gewonnen." },
-  { id: "grand", name: "Grandios", icon: "👑", text: "Einen Grand gewonnen." },
-  { id: "null", name: "Null problemo", icon: "🫥", text: "Ein Nullspiel gewonnen." },
-  { id: "hand", name: "Aus der Hand", icon: "✋", text: "Ein Handspiel gewonnen." },
-  { id: "zehn-von-zehn", name: "Zehn von zehn", icon: "🎯", text: "Eine Übung fehlerfrei." },
-  { id: "serie", name: "Lauf", icon: "🔥", text: "Zehn Übungsaufgaben in Folge richtig." },
-  { id: "leseratte", name: "Alles gelesen", icon: "📖", text: "Alle acht Kapitel geöffnet." },
-  { id: "stammgast", name: "Stammgast", icon: "🍺", text: "Zwanzig Spiele gespielt." },
-  { id: "der-alte", name: "Der Alte", icon: "♣️", text: "Mit vier Buben auf der Hand gespielt." },
+  { id: "erstes-spiel", name: "Erstes Spiel", icon: "1.", text: "Ein Spiel bis zur Abrechnung gespielt." },
+  { id: "erster-sieg", name: "Erster Sieg", icon: "61", text: "Als Alleinspieler gewonnen." },
+  { id: "verteidiger", name: "Verteidiger", icon: "60", text: "Fünfmal den Alleinspieler besiegt." },
+  { id: "schneider", name: "Schneider!", icon: "90", text: "Ein Spiel mit 90 Augen oder mehr gewonnen." },
+  { id: "grand", name: "Grandios", icon: "Gr", text: "Einen Grand gewonnen." },
+  { id: "null", name: "Null problemo", icon: "0", text: "Ein Nullspiel gewonnen." },
+  { id: "hand", name: "Aus der Hand", icon: "H", text: "Ein Handspiel gewonnen." },
+  { id: "zehn-von-zehn", name: "Zehn von zehn", icon: "10", text: "Eine Übung fehlerfrei." },
+  { id: "serie", name: "Lauf", icon: "×10", text: "Zehn Übungsaufgaben in Folge richtig." },
+  { id: "leseratte", name: "Alles gelesen", icon: "Abc", text: "Alle acht Kapitel geöffnet." },
+  { id: "stammgast", name: "Stammgast", icon: "20", text: "Zwanzig Spiele gespielt." },
+  { id: "der-alte", name: "Der Alte", icon: "4B", text: "Mit vier Buben auf der Hand gespielt." },
+  { id: "fehlerfrei", name: "Fehlerfrei", icon: "✓", text: "Ein Spiel ohne schwachen Zug gewonnen." },
+  { id: "raetsel", name: "Endspiel-Kenner", icon: "?", text: "25 Endspiel-Rätsel gelöst." },
+  { id: "meister", name: "Meisterschlag", icon: "M", text: "Als Alleinspieler gegen Meister gewonnen." },
 ];
+/** Geprägte Messing-Medaille */
+export const medaille = (text) => h("span.ab-icon", { text });
 
 export function fortschritt() {
   return speicher.lies("fortschritt", { xp: 0, abzeichen: [], zaehler: {} });
@@ -130,35 +135,35 @@ export const hatAbzeichen = (id) => fortschritt().abzeichen.includes(id);
 /** Abzeichen-Einblendung oben. */
 export function zeigeAbzeichen(a) {
   klang.abzeichen();
-  const el = h("div.abzeichen-toast", {}, h("span.ab-icon", { text: a.icon }), h("div", {}, h("b", { text: `Abzeichen: ${a.name}` }), h("span", { text: a.text })));
+  const el = h("div.abzeichen-toast", {}, medaille(a.icon), h("div", {}, h("b", { text: `Abzeichen: ${a.name}` }), h("span", { text: a.text })));
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add("sichtbar"));
   setTimeout(() => { el.classList.remove("sichtbar"); setTimeout(() => el.remove(), 400); }, 3200);
 }
 export function zeigeAufstieg(r) {
   konfetti({ anzahl: 160 });
-  const el = h("div.abzeichen-toast.aufstieg", {}, h("span.ab-icon", { text: "⭐" }), h("div", {}, h("b", { text: `Neuer Rang: ${r.name}` }), h("span", { text: r.text })));
+  const el = h("div.abzeichen-toast.aufstieg", {}, medaille("★"), h("div", {}, h("b", { text: `Neuer Rang: ${r.name}` }), h("span", { text: r.text })));
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add("sichtbar"));
   setTimeout(() => { el.classList.remove("sichtbar"); setTimeout(() => el.remove(), 400); }, 3600);
 }
 
 /* ================================================================ Gesichter und Sprechblasen */
-/** Einfaches, freundliches Gesicht als SVG. laune: "neutral" | "froh" | "sauer" | "denkt" | "stolz" */
+/** Porträt als SVG. laune: "neutral" | "froh" | "sauer" | "denkt" | "stolz" */
 export function gesicht(wer, laune = "neutral") {
-  const lena = wer === "Lena";
-  const haut = lena ? "#f1c9a5" : "#e0b48c";
-  const haar = lena ? "#6b3a1f" : "#2b2b2b";
-  const mund = { neutral: "M30 44 q10 3 20 0", froh: "M28 42 q12 12 24 0", sauer: "M29 48 q11 -8 22 0", denkt: "M31 45 h16", stolz: "M28 43 q12 9 24 0" }[laune] ?? "M30 44 q10 3 20 0";
-  const augen = laune === "froh" || laune === "stolz" ? '<path d="M27 33 q4 -5 8 0 M45 33 q4 -5 8 0" stroke="#222" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
-    : laune === "sauer" ? '<path d="M25 29 l10 4 M55 29 l-10 4" stroke="#222" stroke-width="2.4" stroke-linecap="round"/><circle cx="31" cy="36" r="2.4" fill="#222"/><circle cx="49" cy="36" r="2.4" fill="#222"/>'
-    : laune === "denkt" ? '<circle cx="31" cy="34" r="2.4" fill="#222"/><circle cx="49" cy="34" r="2.4" fill="#222"/><path d="M26 25 l10 2" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>'
-    : '<circle cx="31" cy="35" r="2.6" fill="#222"/><circle cx="49" cy="35" r="2.6" fill="#222"/>';
-  const frisur = lena
-    ? `<path d="M18 40 q-4 -30 22 -30 q26 0 22 30 l-4 -2 q2 -20 -18 -20 q-20 0 -18 20z" fill="${haar}"/><path d="M16 42 q-2 20 8 30 M64 42 q2 20 -8 30" stroke="${haar}" stroke-width="7" stroke-linecap="round" fill="none"/>`
-    : `<path d="M19 36 q0 -24 21 -24 q21 0 21 24 l-5 2 q0 -16 -16 -16 q-16 0 -16 16z" fill="${haar}"/><path d="M28 54 q12 10 24 0" stroke="${haar}" stroke-width="0" fill="none"/>`;
-  const extra = lena ? '<circle cx="24" cy="44" r="3" fill="#e5b84a"/><circle cx="56" cy="44" r="3" fill="#e5b84a"/>' : '<path d="M30 52 q10 6 20 0 l0 4 q-10 6 -20 0z" fill="#2b2b2b"/>';
-  return h("span.gesicht", { html: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="38" fill="${lena ? "#8fc1a6" : "#9fb3d9"}"/><path d="M14 80 q26 -28 52 0z" fill="${lena ? "#c8321f" : "#1f5fb0"}"/><ellipse cx="40" cy="42" rx="22" ry="25" fill="${haut}"/>${frisur}${augen}<path d="${mund}" stroke="#7a2e1e" stroke-width="2.4" fill="none" stroke-linecap="round"/>${extra}</svg>` });
+  const lena = wer === "Lena", T = "#2a1f18";
+  const brauen = { sauer: "M34 42l9 3M66 42l-9 3", denkt: "M34 41q4-3 9-1M57 44q5-2 9 0", stolz: "M34 40q4-4 9-2M57 38q5-2 9 2", froh: "M34 40q4-4 9-1M57 39q5-3 9 1" }[laune] ?? "M34 42q4-3 9-1M57 41q5-2 9 1";
+  const augen = laune === "froh" ? `<path d="M35 49q3.500-4 7 0M58 49q3.500-4 7 0" stroke="${T}" stroke-width="2.200" fill="none" stroke-linecap="round"/>`
+    : `<g fill="#fff"><ellipse cx="38.500" cy="49" rx="4" ry="3.200"/><ellipse cx="61.500" cy="49" rx="4" ry="3.200"/></g><g fill="${T}"><circle cx="${laune === "denkt" ? 40 : 38.5}" cy="${laune === "denkt" ? 47.6 : 49}" r="2.100"/><circle cx="${laune === "denkt" ? 63 : 61.5}" cy="${laune === "denkt" ? 47.6 : 49}" r="2.100"/></g>`;
+  const mund = { froh: '<path d="M41 62q9 11 18 0z" fill="#7d2418"/><path d="M43 62.500h14l-1 2.500H44z" fill="#fff"/>', sauer: `<path d="M43 66q7-5 14 0" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`, denkt: `<path d="M45 64.500q5-1 9 .5" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`, stolz: `<path d="M42 62q9 6 17-1" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>` }[laune] ?? `<path d="M43 63q7 3.500 14 0" stroke="#7d2418" stroke-width="2.200" fill="none" stroke-linecap="round"/>`;
+  const haut = lena ? "#f0c6a0" : "#dcab80", schatten = lena ? "#dda878" : "#c08c60";
+  const hals = `<path d="M42 66h16v14q-8 7-16 0z" fill="${schatten}"/>`;
+  const kopf = `<path d="M28 45c0-15 9-23 22-23s22 8 22 23c0 16-10 29-22 29S28 61 28 45z" fill="${haut}"/><path d="M50 49v7l-3 1.500" stroke="${schatten}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+  const wange = '<g fill="#e08a6a" opacity=".35"><circle cx="34.500" cy="58" r="4.500"/><circle cx="65.500" cy="58" r="4.500"/></g>';
+  const bild = lena
+    ? `<path d="M50 13c-20 0-29 14-28 32 .5 12-3 22-6 29 10 4 58 4 68 0-3-7-6.500-17-6-29 1-18-8-32-28-32z" fill="#8c3b1c"/><path d="M10 100c2-17 14-22 28-24q12 9 24 0c14 2 26 7 28 24z" fill="#b3392a"/>${hals}<path d="M38 76q12 12 24 0l4 1.500q-16 17-32 0z" fill="#f3e6cf"/>${kopf}${wange}<path d="M27 47c-1-16 8-26 23-26s24 10 23 26c-3-7-9-12-15-17-7 6-19 9-31 17z" fill="#a4491f"/><path d="M58 30c6 4 11 8 15 17" stroke="#7a3014" stroke-width="1.500" fill="none"/><g fill="#e5b84a"><circle cx="27.500" cy="59" r="2.600"/><circle cx="72.500" cy="59" r="2.600"/></g>`
+    : `<path d="M8 100c2-17 15-22 30-24q12 9 24 0c15 2 28 7 30 24z" fill="#2f4f6b"/>${hals}<path d="M36 76l14 12 14-12 5 2-13 17-6-6-6 6-13-17z" fill="#e9e2d2"/>${kopf}<path d="M28 50c1 17 9 27 22 27s21-10 22-27c-2 6-4 9-8 10-4-3-9-3.500-14-3.500S40 57 36 60c-4-1-6-4-8-10z" fill="#4a3a30"/><path d="M27 45c-2-17 8-27 23-27 16 0 25 10 23 27-2-6-4-9-6-13-10 2-22 1-30-4-5 4-8 10-10 17z" fill="#3a2d26"/><g fill="none" stroke="#c99b3c" stroke-width="1.800"><circle cx="38.500" cy="49" r="7"/><circle cx="61.500" cy="49" r="7"/><path d="M45.500 48q4.500-2.500 9 0"/></g>`;
+  return h("span.gesicht", { html: `<svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="rund-${wer}"><circle cx="50" cy="50" r="48"/></clipPath></defs><g clip-path="url(#rund-${wer})"><rect width="100" height="100" fill="${lena ? "#dcc48e" : "#a9bcae"}"/>${bild}<path d="${brauen}" stroke="${lena ? "#7a3014" : "#2f241e"}" stroke-width="2.400" fill="none" stroke-linecap="round"/>${augen}${mund}</g><circle cx="50" cy="50" r="48" fill="none" stroke="#e5b84a" stroke-width="3"/></svg>` });
 }
 
 /** Sprechblase an ein Element hängen (kurz sichtbar). */
